@@ -31,6 +31,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => {
   const kb = touch.matches && innerHeight - visualViewport.height > 140;
   document.documentElement.classList.toggle('kb', kb); document.documentElement.style.setProperty('--vvh', visualViewport.height + 'px');
 });
+document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone Safari only shows :active presses if someone is listening
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let firstView = true;
 function setView(v) {

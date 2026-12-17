@@ -94,7 +94,7 @@ a{color:var(--blue);text-underline-offset:3px}
 .tube.mini{width:26px;height:50px}
 .tube.tall{width:84px;height:204px}
 .bowl{width:50px;height:50px;border-radius:50%;flex:none}
-.bowl.big{width:148px;height:148px}
+.bowl.big{width:clamp(116px,33vw,148px);height:auto;aspect-ratio:1}
 .progress{height:20px;border-radius:var(--pill);flex:1}
 
 /* ---------- controls ---------- */
@@ -211,8 +211,8 @@ button.dial:active{box-shadow:var(--in2)}
 .sheet-top{display:flex;align-items:center;gap:14px;min-width:0}
 .sheet-top .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lead{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:0 10px 4px 8px}
-.lead>div{min-width:0}.lead h1.long{font-size:22px;line-height:1.2;hyphens:auto;overflow-wrap:break-word}.lead:has(.long) .bowl{width:104px;height:104px}.lead:has(.long) .tube{width:64px;height:168px}
-.lead .fig{margin:22px 0 10px}
+.lead>div{min-width:0}.lead h1.long{font-size:22px;line-height:1.2;hyphens:auto;overflow-wrap:break-word}.lead:has(.long) .bowl{width:104px}.lead:has(.long) .tube{width:64px;height:168px}
+.lead .fig{margin:22px 0 10px;white-space:nowrap}
 .sheet .key{width:100%}
 .sheet .acts .btn:not(.key){flex:1 1 auto}
 .sheet>.hint{padding:0 8px}
@@ -443,4 +443,10 @@ input[type=checkbox]:active{box-shadow:var(--in1),0 0 0 1.5px var(--edge)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* soft edges aren't enough for everyone: draw real ones when asked */
+@media (prefers-contrast:more),(forced-colors:active){
+  .btn,.round,.mode,.topic,.deck,.sheet,.card,.device,.dial,.coach-panel,.slot,textarea,input,table,.tube,.bowl,.progress,.g-test,.g-week,.g-due{outline:1.5px solid var(--edge);outline-offset:-1px}
+  :root{--ink2:#3A423E}
 }
