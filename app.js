@@ -34,6 +34,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => {
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let firstView = true;
 function setView(v) {
+  if (here !== null) scrolls[here] = scrollY; here = location.hash;
   app.dataset.view = v; document.onkeydown = null; window.scrollTo(0, 0);
   // Move focus to the new screen's heading so keyboard and screen-reader users land on it.
   const skip = firstView; firstView = false;
@@ -52,18 +53,39 @@ function nav(hash) {
 function route() {
   const m = location.hash.match(/^#(t|d)\/(.+)$/), id = m && decodeURIComponent(m[2]);
   const t = m && m[1] === 't' && topics.find(x => x.id === id), d = m && m[1] === 'd' && decks.find(x => x.id === id);
-  if (t) topicView(t); else if (d) deckView(d); else { if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); }
+  // Browser Back and Forward get the same grow and shrink: the deeper of the two screens names the tile.
+  const was = (here || '').match(/^#(t|d)\/(.+)$/), depth = x => x ? (x[1] === 'd' ? 2 : 1) : 0, up = depth(was) > depth(m);
+  const tile = up ? was : m, key = tile && `${tile[1]}:${decodeURIComponent(tile[2])}`;
+  morph(key, () => { if (t) topicView(t); else if (d) deckView(d); else { if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); } }, up);
 }
 addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } route(); });
 // Rows that act as buttons answer to Enter and Space, like real buttons.
 function pressable(el, go) { el.onclick = go; el.onkeydown = e => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } }; }
-// numbers count up when a screen appears
+// Numbers roll like an odometer, from what this screen last showed to what's true now.
+const rolled = {};
 function countUp(el) {
-  const to = +el.dataset.count, suf = el.dataset.suffix || '';
-  if (!to || reduceMotion()) { el.textContent = to + suf; return; }
-  const t0 = performance.now(), dur = 700;
-  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + suf; if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  const to = el.dataset.count + (el.dataset.suffix || ''), k = location.hash + app.dataset.view + [...app.querySelectorAll('[data-count]')].indexOf(el), from = rolled[k] ?? '0';
+  rolled[k] = el.dataset.count;
+  if (from === el.dataset.count || reduceMotion()) { el.textContent = to; return; }
+  const n = el.dataset.count.length, f = from.padStart(n, '0').slice(-n);
+  el.innerHTML = `<span class="roll" role="img" aria-label="${to}">${[...el.dataset.count].map((d, i) => `<span class="reel" style="--from:${f[i]};--to:${d};--i:${i}"><i>${d}</i><span>${'0123456789'.split('').map(x => `<b>${x}</b>`).join('')}</span></span>`).join('')}${el.dataset.suffix || ''}</span>`;
+  setTimeout(() => { if (el.isConnected) el.textContent = to; }, 560);
+}
+// The tile you tap grows into the next screen. Both sides carry the same data-vt; without support it just renders.
+const scrolls = {}; let here = null;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function morph(key, render, up) {
+  const find = () => [...app.querySelectorAll('[data-vt]')].find(e => e.dataset.vt === key);
+  const draw = () => { render(); if (up) window.scrollTo(0, scrolls[location.hash] || 0); };
+  const from = document.startViewTransition && !reduceMotion() && !document.hidden && find();
+  if (!from) return draw();
+  from.style.viewTransitionName = 'grow';
+  const vt = document.startViewTransition(() => {
+    from.style.viewTransitionName = ''; draw();
+    const to = find(); if (!to) return;
+    to.style.viewTransitionName = 'grow'; vt.finished.finally(() => { to.style.viewTransitionName = ''; });
+  });
+  vt.ready.catch(() => {}); vt.finished.catch(() => {});
 }
 
 let decks = [];  // every deck: {id, title, cards, source, topic}
@@ -375,8 +397,8 @@ function home() {
     </div>`;
   if (now) $('#now').onclick = now.go;
   if ($('#imp0')) $('#imp0').onclick = importView;
-  if ($('#dial')) $('#dial').onclick = () => topicView(upcoming[0].t);
-  app.querySelectorAll('.topic').forEach(el => pressable(el, () => topicView(topics[+el.dataset.n])));
+  if ($('#dial')) $('#dial').onclick = () => morph('t:' + upcoming[0].t.id, () => topicView(upcoming[0].t));
+  app.querySelectorAll('.topic').forEach(el => pressable(el, () => { const t = topics[+el.dataset.n]; morph('t:' + t.id, () => topicView(t)); }));
   $('#restore').onclick = restoreProgress;
   $('#imp').onclick = importView;
   $('#exp').onclick = exportProgress;
@@ -409,12 +431,12 @@ function topicView(t) {
         </div>`; }).join('')}
       <label class="opt date-opt"><span>Exam or goal date<small>${examStr(t) ? 'Every deck here is spaced to this date.' : 'No date: Recall spaces for a month out.'}</small></span><input type="date" id="exam" value="${examStr(t) || ''}"></label>
     </div></div>`;
-  $('#up').onclick = home;
+  $('#up').onclick = () => morph('t:' + t.id, home, true);
   $('#exam').onchange = e => { store.set('exam:' + t.id, e.target.value || null); topicView(t); };
   const refs = () => topicRefs(t);
   $('#all').onclick = () => learn(refs(), false, false, t.title, () => topicView(t), key);
   if ($('#cramall')) $('#cramall').onclick = () => learn(refs(), false, true, t.title, () => topicView(t), key);
-  app.querySelectorAll('.deck').forEach(el => pressable(el, () => deckView(t.decks[+el.dataset.n])));
+  app.querySelectorAll('.deck').forEach(el => pressable(el, () => { const d = t.decks[+el.dataset.n]; morph('d:' + d.id, () => deckView(d)); }));
   coachSee({ view: 'topic', topic: t });
 }
 
@@ -452,7 +474,7 @@ function deckView(deck) {
     ${deck.source === 'local' ? '<div class="tools"><button class="btn" id="dl">Copy deck file (to add to the repo)</button><button class="btn" id="del">Delete deck</button></div>' : ''}
     </div></div>`;
   const flip = () => $('#flip').checked;
-  $('#up').onclick = () => topicView(deck.topic);
+  $('#up').onclick = () => morph('d:' + deck.id, () => topicView(deck.topic), true);
   $('#learn').onclick = () => learn(refsOf(deck), flip(), false, deck.title, () => deckView(deck), deck.id);
   $('#cram').onclick = () => learn(refsOf(deck), flip(), true, deck.title, () => deckView(deck), deck.id);
   $('#test').onclick = () => testView(deck, flip());
@@ -516,16 +538,10 @@ function learn(refs, flip, cram, title, back, key) {
   const save = () => store.set(sk, {
     items: items.map(r => [r.deck.id, cid(r.deck, r.i)]), need: items.map(r => need.get(r)), got: items.map(r => got.get(r)),
     queue: queue.map(r => items.indexOf(r)), progress, misses, active, started, flip, title, at: Date.now() });
-  const missedNow = new Set(); let undo = null;
+  const missedNow = new Set(); let undo = null, cameBack = '';
   const later = (r, gap) => queue.splice(Math.min(gap, queue.length), 0, r);
-  // card leaves to the right (got it) or left (missed), then the next one deals in
-  const leave = (dir, then) => {
-    const c = app.querySelector('.card');
-    if (!c || reduceMotion()) return then();
-    c.style.transition = ''; c.style.transform = '';
-    c.classList.add(dir > 0 ? 'out-good' : 'out-miss');
-    setTimeout(then, 260);
-  };
+  // The next card is live in the same instant; the finished one flies off behind it (see fling).
+  const leave = (dir, then, v) => { fling(app.querySelector('.card'), dir, v); then(); };
   const next = () => {
     if (!queue.length) {
       store.del(sk);
@@ -544,6 +560,7 @@ function learn(refs, flip, cram, title, back, key) {
       return;
     }
     save();
+    const from = cameBack; cameBack = '';
     const r = queue[0]; const { deck, i } = r; const { q, a, img, aImg } = sides(deck, i, flip);
     const prior = srs(deck)[i]; const isNew = !prior || !prior.sessions;
     const firstTry = isNew && got.get(r) === 0 && !missedNow.has(r);
@@ -551,7 +568,7 @@ function learn(refs, flip, cram, title, back, key) {
     crumb(`${title} · ${cram ? 'Cram' : 'Learn'} · ${got.get(r)}/${need.get(r)} correct`);
     app.innerHTML = `
       <div class="hud">${track(pct / 100, 'Session progress', Math.round(pct), 100)}<span class="left">${queue.length} left</span></div>
-      <div class="card deal">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
+      <div class="card deal${from ? ` from-${from}` : ''}">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
         <div class="ask"><textarea id="ans" aria-label="Your answer" enterkeyhint="go" placeholder="${firstTry ? 'Your best guess' : 'Answer from memory first'}"></textarea>
         ${firstTry ? '<p class="hint">New card: guess before you look, even if you have no idea. A wrong guess still helps you learn it.</p>' : ''}</div>
         <div class="act">${pips(got.get(r), need.get(r))}${keyBtn('show', 'Reveal <span class="kbd">enter</span>')}</div></div></div>
@@ -559,13 +576,13 @@ function learn(refs, flip, cram, title, back, key) {
     coachSee(ctx);
     $('#pause').onclick = () => { tick(); save(); back(); };
     if (undo) $('#undo').onclick = () => {
-      const u = undo; undo = null;
+      const u = undo; undo = null; cameBack = u.dir; // it comes back from the side it left
       queue = u.queue; got.set(u.r, u.got); progress = u.progress; misses = u.misses; u.missed ? missedNow.add(u.r) : missedNow.delete(u.r);
       if (!cram) { const sv = srs(u.r.deck); if (u.srs) sv[u.r.i] = u.srs; else delete sv[u.r.i]; saveSrs(u.r.deck, sv); }
       next();
     };
     const ans = $('#ans'); focusAnswer(ans);
-    ans.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#show').click(); } };
+    ans.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) $('#show').click(); } }; // a held key counts once
     $('#show').onclick = () => {
       const typed = ans.value.trim(); const j = judgeHTML(a); typedLast = !!typed;
       light('bloom', $('#show'));
@@ -575,13 +592,13 @@ function learn(refs, flip, cram, title, back, key) {
         body: 'You\'ve revealed three new cards without a guess. Type anything. Students who guessed and got it wrong still scored 75% vs 56% for extra study time.',
         src: Coach.SRC.guess });
       const askElab = isNew && got.get(r) === 0 || missedNow.has(r);
-      const card = app.querySelector('.card');
-      card.classList.remove('deal'); card.classList.add('revealed');
+      const card = app.querySelector('.card'), settle = carry(card);
+      card.classList.remove('deal', 'from-l', 'from-r'); card.classList.add('revealed');
       card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
         ${typed ? `<div class="yours">You said: ${esc(typed)}</div>` : ''}${aImg}${j.html}
         ${elabHTML(deck, i, askElab)}
         <div class="act grade"><button class="btn again" id="no">Missed <span class="kbd">←</span></button>${keyBtn('yes', 'Got it all <span class="kbd">enter</span>', '', 'good')}${j.multi ? '<span class="hint keys">Press 1–9 to check parts, then enter.</span>' : ''}</div></div>`;
-      wireElab(deck, i);
+      settle(); wireElab(deck, i);
       const yes = $('#yes');
       const boxes = [...app.querySelectorAll('[data-part]')];
       if (j.multi) {
@@ -596,24 +613,24 @@ function learn(refs, flip, cram, title, back, key) {
         title: 'Try one "Make it stick" line',
         body: 'Five skipped in a row. One line on why it\'s true, or what it connects to in your life, beat careful reading in the studies. It shows up again next time you see the card.',
         src: Coach.SRC.elab }); };
-      const mark = () => { undo = { r, queue: queue.slice(), got: got.get(r), progress, misses, missed: missedNow.has(r), srs: srs(deck)[i] }; };
-      const miss = () => { mark(); document.onkeydown = null; checkElab(); tick(); queue.shift(); misses++; missedNow.add(r); if (!cram) markMissed(deck, i); later(r, 3); light('sink'); leave(-1, next); };
-      const hit = () => {
+      const mark = dir => { undo = { dir, r, queue: queue.slice(), got: got.get(r), progress, misses, missed: missedNow.has(r), srs: srs(deck)[i] }; };
+      const miss = v => { mark('l'); document.onkeydown = null; checkElab(); tick(); queue.shift(); misses++; missedNow.add(r); if (!cram) markMissed(deck, i); later(r, 3); light('sink'); leave(-1, next, v); };
+      const hit = v => {
         if (yes.disabled) { nudge(yes); return; }
-        mark(); document.onkeydown = null; checkElab(); tick(); queue.shift();
+        mark('r'); document.onkeydown = null; checkElab(); tick(); queue.shift();
         // With no other card left to put in between, another repeat would be back to back, and massed repeats
         // added nothing over one recall (RESEARCH.md #10). Finish the card here.
         const n = queue.length ? 1 : need.get(r) - got.get(r);
         got.set(r, got.get(r) + n); progress += n;
         if (got.get(r) >= need.get(r)) { if (!cram) finishCard(deck, i); }
         else later(r, 5);
-        light('swell'); leave(1, next);
+        light('swell'); leave(1, next, v);
       };
-      $('#no').onclick = miss; yes.onclick = hit;
+      $('#no').onclick = () => miss(); yes.onclick = () => hit();
       document.onkeydown = e => {
         if (e.target.closest && e.target.closest('textarea,input[type=text]')) return;
         // Enter reveals, Enter again means got it. Holding the key down doesn't count, and Undo covers a slip.
-        if (e.key === 'ArrowRight' || (e.key === 'Enter' && !e.repeat && !(e.target.closest && e.target.closest('button,a,input')))) { e.preventDefault(); hit(); }
+        if (e.key === 'ArrowRight' || (e.key === 'Enter' && !e.repeat && !(e.target.closest && e.target.closest('button,a')))) { e.preventDefault(); hit(); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); miss(); }
         else if (/^[1-9]$/.test(e.key) && boxes[+e.key - 1]) { const b = boxes[+e.key - 1]; b.checked = !b.checked; b.dispatchEvent(new Event('change')); }
       };
@@ -626,24 +643,60 @@ function learn(refs, flip, cram, title, back, key) {
 // dots showing correct recalls toward this card's criterion
 function pips(n, need) { return need > 1 ? `<span class="pips" aria-label="${n} of ${need} correct">${Array.from({ length: need }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>` : ''; }
 function nudge(el) { if (reduceMotion()) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
-// touch: drag the revealed card right for Got it, left for Missed
+// The question glides from where it was asked to where it sits above the answer.
+function carry(card) {
+  const a = card.querySelector('.face').getBoundingClientRect(), fs = parseFloat(getComputedStyle(card.querySelector('.face')).fontSize);
+  return () => {
+    const f = card.querySelector('.face'); if (reduceMotion() || !f.animate) return;
+    const b = f.getBoundingClientRect(), k = fs / parseFloat(getComputedStyle(f).fontSize);
+    f.style.transformOrigin = '0 0';
+    f.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${k})` }, { transform: 'none' }], { duration: 240, easing: glide() });
+  };
+}
+const glide = () => getComputedStyle(document.documentElement).getPropertyValue('--glide').trim() || 'ease-out';
+// A finished card leaves with the speed it had. It is lifted out of the page first, so it can't be clicked,
+// typed into or counted again, and the next card never waits for it.
+const ghosts = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ghosts' })); ghosts.setAttribute('aria-hidden', 'true');
+function fling(card, dir, v = 0) {
+  if (!card || reduceMotion() || !card.animate) return;
+  const x = +card.dataset.x || 0; card.style.transform = 'none';
+  const r = card.getBoundingClientRect(), D = innerWidth * .5 + r.width * .55 - Math.abs(x), speed = Math.min(6, Math.max(1.6, Math.abs(v))); // px per ms
+  card.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); card.inert = true; card.classList.remove('deal'); card.dataset.lean = '';
+  Object.assign(card.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transition: 'none' });
+  while (ghosts.children.length > 1) ghosts.firstChild.remove();
+  ghosts.append(card);
+  const T = Math.min(300, Math.max(150, D / speed)), slope = Math.min(3, speed * T / D), to = x + dir * D;
+  card.animate([{ transform: `translateX(${x}px) rotate(${x / 40}deg)`, opacity: 1 }, { opacity: 1, offset: .35 }, { transform: `translateX(${to}px) rotate(${dir * 7}deg)`, opacity: 0 }],
+    { duration: T, easing: `cubic-bezier(.3,${Math.min(1, .3 * slope).toFixed(2)},.7,1)`, fill: 'forwards' }).finished.then(() => card.remove(), () => card.remove());
+}
+// touch: the revealed card follows your finger. Right is Got it, left is Missed. A flick counts; pulling back cancels.
 function swipe(card, right, left, canRight) {
-  let x0 = null, dx = 0;
+  let x0 = null, dx = 0, base = 0, pts = [], raf = 0;
+  const put = x => { dx = x; card.dataset.x = x; card.style.transform = x ? `translateX(${x}px) rotate(${x / 40}deg)` : ''; card.dataset.lean = x > 40 && canRight() ? 'good' : x < -40 ? 'miss' : ''; };
+  const speed = () => { const b = pts[pts.length - 1], a = pts.find(p => b.t - p.t < 90) || b; return b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0; };
+  // let go without deciding: a spring takes it home, starting at the speed you left it with
+  const home = v => {
+    let last = performance.now(); if (reduceMotion()) return put(0);
+    const f = t => { const h = Math.min(.032, (t - last) / 1000); last = t; for (let i = 0; i < 4; i++) { v += (-dx * 340 - v * 1000 * 27) * h / 4 / 1000; dx += v * 1000 * h / 4; }
+      if (Math.abs(dx) < .4 && Math.abs(v) < .02) return put(0); put(dx); raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f);
+  };
   card.onpointerdown = e => {
-    if (e.pointerType === 'mouse' || e.target.closest('textarea,input,label,button,a')) return;
-    x0 = e.clientX; dx = 0; card.style.transition = 'none';
+    if (e.pointerType === 'mouse' || x0 !== null || e.target.closest('textarea,input,label,button,a')) return;
+    cancelAnimationFrame(raf); card.classList.remove('deal'); x0 = e.clientX; base = dx; pts = [{ x: e.clientX, t: e.timeStamp }]; card.classList.add('held');
   };
   card.onpointermove = e => {
-    if (x0 === null) return; dx = e.clientX - x0;
-    if (dx > 0 && !canRight()) dx = dx * 0.25;
-    card.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
-    card.dataset.lean = dx > 40 ? 'good' : dx < -40 ? 'miss' : '';
+    if (x0 === null) return;
+    pts.push({ x: e.clientX, t: e.timeStamp }); if (pts.length > 12) pts.shift();
+    const d = base + e.clientX - x0; put(d > 0 && !canRight() ? d * .25 : d);
   };
-  const end = () => {
-    if (x0 === null) return; x0 = null; card.style.transition = ''; card.dataset.lean = '';
-    if (dx > 90 && canRight()) right(); else if (dx < -90) left(); else card.style.transform = '';
+  card.onpointerup = e => {
+    if (x0 === null) return; x0 = null; card.classList.remove('held');
+    if (e.timeStamp - pts[pts.length - 1].t > 70) pts = [{ x: e.clientX, t: e.timeStamp }]; // held still before letting go: no speed
+    const v = speed(), go = d => dx * d > 90 ? v * d > -.35 : dx * d > 36 && v * d > .45;
+    if (go(1) && canRight()) right(v); else if (go(-1)) left(v); else home(v);
   };
-  card.onpointerup = end; card.onpointercancel = end;
+  card.onpointercancel = () => { if (x0 === null) return; x0 = null; card.classList.remove('held'); home(0); }; // the browser took the gesture: never grade on it
 }
 
 // ---------- blank-page test ----------
@@ -692,14 +745,14 @@ function testView(deck, flip) {
       focusAnswer($('#ans'));
       $('#show').onclick = () => {
         const typed = $('#ans').value.trim(); const j = judgeHTML(a); typedLast = !!typed; light('bloom', $('#show'));
-        const card = app.querySelector('.card'); card.classList.remove('deal'); card.classList.add('revealed');
+        const card = app.querySelector('.card'), settle = carry(card); card.classList.remove('deal'); card.classList.add('revealed');
         card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
           <div class="yours">You wrote: ${esc(typed || '(nothing)')}</div>${aImg}${j.html}
           <div class="act grade"><button class="btn again" id="no">Wrong</button>${keyBtn('yes', 'Right', '', 'good')}</div></div>`;
-        const yes = $('#yes');
+        settle(); const yes = $('#yes');
         if (j.multi) { const boxes = [...app.querySelectorAll('[data-part]')]; const sync = () => { yes.disabled = !boxes.every(b => b.checked); }; boxes.forEach(b => b.onchange = sync); sync(); }
-        yes.onclick = () => { right++; k++; light('swell'); step(); };
-        $('#no').onclick = () => { wrong.push(i); k++; light('sink'); step(); };
+        yes.onclick = () => { right++; k++; light('swell'); fling(card, 1); step(); };
+        $('#no').onclick = () => { wrong.push(i); k++; light('sink'); fling(card, -1); step(); };
       };
     };
     step();
@@ -707,7 +760,25 @@ function testView(deck, flip) {
 }
 
 // ---------- flip cards ----------
-const GOO = 'M34 2A32 32 0 0 1 60 15Q74 27 88 15A32 32 0 1 1 88 53Q74 41 60 53A32 32 0 1 1 34 2Z';
+// Prev and Next are one drop of material. Press a side and it bulges that way while the neck thins, then springs back.
+const goo = { x: 0, v: 0, aim: 0, raf: 0 };
+function gooPath(p) {
+  const a = 32 - Math.max(0, p) * 2.5 + Math.max(0, -p) * 2, b = 32 - Math.max(0, -p) * 2.5 + Math.max(0, p) * 2, l = 34 + p * 4, r = 114 + p * 4, n = Math.abs(p), y = 19, k = 27 + n * 5;
+  const ax = l + Math.sqrt(a * a - y * y), bx = r - Math.sqrt(b * b - y * y), m = (ax + bx) / 2;
+  return `M${l} ${34 - a}A${a} ${a} 0 0 1 ${ax} 15Q${m} ${k} ${bx} 15A${b} ${b} 0 1 1 ${bx} 53Q${m} ${68 - k} ${ax} 53A${a} ${a} 0 1 1 ${l} ${34 - a}Z`;
+}
+function gooTo(aim, kick = 0) {
+  goo.aim = aim; goo.v += kick; if (goo.raf || reduceMotion()) return;
+  let last = performance.now();
+  const f = t => {
+    const h = Math.min(.032, (t - last) / 1000) / 4; last = t;
+    for (let i = 0; i < 4; i++) { goo.v += ((goo.aim - goo.x) * 620 - goo.v * 22) * h; goo.x += goo.v * h; }
+    const done = !goo.aim && Math.abs(goo.x) < .004 && Math.abs(goo.v) < .05; if (done) goo.x = goo.v = 0;
+    const el = app.querySelector('.goo path'); if (el) el.setAttribute('d', gooPath(goo.x));
+    goo.raf = done || !el ? 0 : requestAnimationFrame(f);
+  };
+  goo.raf = requestAnimationFrame(f);
+}
 function flipCards(deck, flip) {
   nav('#study'); setView('flip'); ev('flip', { topic: deck.topic && deck.topic.id, deck: deck.id });
   coachSee({ view: 'flip', deck, topic: deck.topic });
@@ -716,24 +787,26 @@ function flipCards(deck, flip) {
     const a = $('#c .side-a'), b = $('#c .side-b');
     $('#c').classList.toggle('over', shown); a.inert = shown; b.inert = !shown;
   };
-  const draw = () => {
+  const draw = dir => {
     const { q, a, img, aImg } = sides(deck, order[k], flip);
     crumb(`${deck.title} · ${k + 1}/${order.length}`);
     app.innerHTML = `
       <div class="hud">${track((k + 1) / order.length, 'Deck position', k + 1, order.length)}<span class="left">${k + 1} of ${order.length}</span></div>
-      <div class="turn" id="c">
+      <div class="turn${dir ? ` slide-${dir > 0 ? 'r' : 'l'}` : ''}" id="c">
         <div class="card side-a">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div></div></div>
         <div class="card side-b"><div class="cbody"><p class="lbl">${esc(q)}</p>${aImg}<div class="face answer">${esc(a)}</div></div></div>
       </div>
       <div class="flipbar">
-        <div class="goo"><svg viewBox="0 0 148 68" aria-hidden="true"><path d="${GOO}"/></svg><button id="p" aria-label="Previous card">${ico('back')}</button><button id="n" aria-label="Next card">${ico('go')}</button></div>
+        <div class="goo"><svg viewBox="0 0 148 68" aria-hidden="true"><path d="${gooPath(goo.x)}"/></svg><button id="p" aria-label="Previous card">${ico('back')}</button><button id="n" aria-label="Next card">${ico('go')}</button></div>
         ${keyBtn('f', 'Flip <span class="kbd">space</span>')}</div>
       <div class="under"><button class="btn ghost" id="back">Done</button><p class="hint">Flipping is closer to rereading than to recall, which won at 2 days and 1 week (Roediger & Karpicke 2006). Use Learn or Test before an exam.</p></div>`;
     turn();
     $('#f').onclick = () => { shown = !shown; turn(); };
     $('#c').onclick = e => { if (!e.target.closest('a,button') && !String(getSelection())) $('#f').click(); };
-    $('#n').onclick = () => { k = (k + 1) % order.length; shown = false; draw(); };
-    $('#p').onclick = () => { k = (k - 1 + order.length) % order.length; shown = false; draw(); };
+    $('#n').onclick = () => { k = (k + 1) % order.length; shown = false; gooTo(0, 14); draw(1); };
+    $('#p').onclick = () => { k = (k - 1 + order.length) % order.length; shown = false; gooTo(0, -14); draw(-1); };
+    $('#n').onpointerdown = () => gooTo(1); $('#p').onpointerdown = () => gooTo(-1);
+    document.querySelector('.goo').onpointerleave = document.querySelector('.goo').onpointercancel = () => gooTo(0);
     $('#back').onclick = () => { document.onkeydown = null; deckView(deck); };
     document.onkeydown = e => { if (e.target.closest && e.target.closest('button,a') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); $('#f').click(); } if (e.key === 'ArrowRight') $('#n').click(); if (e.key === 'ArrowLeft') $('#p').click(); };
   };

@@ -23,8 +23,11 @@
   --r-s:22px; --r-m:34px; --r-l:52px; --pill:999px;
   --sans:"Manrope",-apple-system,"Segoe UI",Roboto,sans-serif;
   --gut:20px;
+  --spring:cubic-bezier(.3,1.35,.5,1); --glide:cubic-bezier(.2,.9,.25,1);
   color-scheme:light;
 }
+/* real springs, sampled: --spring overshoots a touch (presses, checks), --glide barely does (screens, cards) */
+@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,0.058,0.198,0.379,0.566,0.737,0.879,0.987,1.06,1.102,1.118,1.117,1.103,1.083,1.06,1.039,1.02,1.006,0.996,0.989,0.986,0.986,0.987,0.989,0.992,0.994,1);--glide:linear(0,0.044,0.147,0.275,0.406,0.529,0.638,0.729,0.802,0.861,0.905,0.938,0.962,0.979,0.99,0.997,1.001,1.004,1.005,1.005,1.005,1.004,1.004,1.003,1.002,1.002,1)}}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:500 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
@@ -234,7 +237,7 @@ body:has(#app:is([data-view=learn],[data-view=test],[data-view=flip])){padding-b
 .hud{display:flex;align-items:center;gap:16px;flex:none;padding:0 6px}
 .left{font-size:14px;font-weight:600;color:var(--ink2);white-space:nowrap;min-width:54px;text-align:right}
 .card{background:var(--bg);border-radius:var(--r-l);box-shadow:var(--e3);display:flex;flex-direction:column;gap:14px;padding:22px 22px 0;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:pan-y}
-.cbody{display:flex;flex-direction:column;gap:18px;flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -14px;padding:4px 14px 0;scrollbar-width:thin}
+.cbody{display:flex;flex-direction:column;gap:18px;flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0 -14px;padding:4px 14px 0;scrollbar-width:thin}
 .cbody>:first-child{margin-top:auto}
 .face{font-size:25px;font-weight:600;line-height:1.28;letter-spacing:-.018em;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
 .card:not(.revealed) .face{padding:0 4px}
@@ -260,6 +263,7 @@ label.part b{font-weight:600}label.part span{padding-top:2px}
 .pips i.on{background:var(--blue);box-shadow:none}
 .under .btn{white-space:nowrap;flex:none}
 .under{display:flex;align-items:center;gap:8px;flex:none;min-height:44px}
+figure.art,.act{touch-action:pan-y}
 figure.art{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
 [hidden]{display:none!important}
 figure.art img{max-width:100%;max-height:32dvh;object-fit:contain;border-radius:24px;box-shadow:var(--e1);min-height:100px;min-width:140px;background:var(--bg)}
@@ -378,3 +382,65 @@ code{font:600 14px/1.5 var(--sans);overflow-wrap:anywhere}
 .kb .under,.kb .ask .hint,.kb .card:not(.revealed)>figure.art figcaption{display:none}
 .kb .card{padding-top:14px}.kb .card>figure.art img{max-height:64px;min-height:0}.kb .pips{display:none}.kb .cbody{gap:12px}.kb .face{font-size:20px}.kb .act{padding:12px 14px 14px;gap:10px}.kb textarea{min-height:60px}
 @media (max-height:700px){.card>figure.art img{max-height:24dvh}}
+
+/* ---------- motion ----------
+   Nothing here waits for an animation to finish: state changes first, motion follows. */
+.btn,.round,.mode,.topic,.deck,button.dial,.cp-x,.cap{transition:box-shadow .16s ease-out,transform .24s var(--spring)}
+.btn:active:not(:disabled),.round:active,.mode:active,.cp-x:active{transform:scale(.975)}
+.btn:active:not(:disabled) .cap{transform:scale(.985)}
+.topic:active,.deck:active,button.dial:active{transform:scale(.985)}
+.key .aura{transition:opacity .2s}
+input[type=checkbox]{transition:box-shadow .16s ease-out,background-color .2s}
+input[type=checkbox]::after{transition:transform .25s var(--spring),box-shadow .2s}
+input[type=checkbox]:active{box-shadow:var(--in1),0 0 0 1.5px var(--edge)}
+.toggle input[type=checkbox]:active::after{width:42px}
+.toggle input[type=checkbox]:checked:active::after{transform:translateX(28px)}
+.coach{transition:transform .24s var(--spring)}.coach:active{transform:scale(.93)}
+.coach .eye{transition:transform .25s var(--glide)}
+.coach.unread::after{animation:pop-in .25s .3s var(--spring) both}
+.coach.jingle{animation:jingle .7s both}
+.coach-panel{transition:opacity .14s,transform .3s var(--glide)}
+.pips i.on{animation:pop-in .25s var(--spring)}
+@keyframes pop-in{from{transform:scale(0)}}
+@keyframes jingle{15%{transform:rotate(-12deg)}32%{transform:rotate(10deg)}50%{transform:rotate(-6deg)}68%{transform:rotate(3deg)}100%{transform:none}}
+@keyframes ready{45%{transform:scale(1.035)}}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.pop{animation:ready .25s ease-out}.shake{animation:shake .25s}
+
+/* study cards */
+.card.deal{animation:deal .25s var(--glide) backwards}
+.card.deal.from-r{animation-name:deal-r}.card.deal.from-l{animation-name:deal-l}
+@keyframes deal{from{transform:translateY(16px) scale(.985);opacity:.2}}
+@keyframes deal-r{from{transform:translateX(44vw) rotate(4deg);opacity:0}}
+@keyframes deal-l{from{transform:translateX(-44vw) rotate(-4deg);opacity:0}}
+.card.revealed .back,.card.revealed .elab,.card.revealed .yours{animation:open .24s var(--glide) backwards}
+@keyframes open{from{opacity:0;transform:translateY(-10px)}}
+.card.held{will-change:transform}
+.card[data-lean=good]{box-shadow:var(--e3),inset 0 0 0 2.5px rgba(31,100,68,.55)}
+.card[data-lean=miss]{box-shadow:var(--e3),inset 0 0 0 2.5px rgba(154,55,45,.55)}
+#ghosts{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+#ghosts .card{position:absolute;margin:0;will-change:transform,opacity}
+.turn .card{transition:transform .38s var(--glide)}
+.turn.slide-r{animation:slide-r .22s var(--glide)}.turn.slide-l{animation:slide-l .22s var(--glide)}
+@keyframes slide-r{from{transform:translateX(38px);opacity:.3}}
+@keyframes slide-l{from{transform:translateX(-38px);opacity:.3}}
+
+/* numbers roll like an odometer */
+.roll{display:inline-flex}
+.reel{position:relative;display:inline-block;clip-path:inset(-.08em 0);height:1em;line-height:1}
+.reel>i{visibility:hidden;font-style:normal}
+.reel>span{position:absolute;left:0;top:0;display:grid;line-height:1;transform:translateY(calc(var(--to)*-1em));animation:reel .38s calc(var(--i)*28ms) var(--glide) backwards}
+@keyframes reel{from{transform:translateY(calc(var(--from)*-1em))}}
+
+/* the tile you tap grows into the next screen; going back reverses it */
+.top{view-transition-name:top}
+::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:.34s;animation-timing-function:var(--glide)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+::view-transition-old(grow){animation-duration:.11s}::view-transition-new(grow){animation-duration:.2s}
+::view-transition-group(grow){z-index:1}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}

@@ -201,15 +201,15 @@ void main(){
   }
 
   // ---------- the loop ----------
-  let raf = 0, last = 0, stillDone = false;
+  let raf = 0, last = 0, stillDone = false, fresh = false; // fresh: a new screen paints in its first frame
   function render() { gl.uniform1f(U.T, T); gl.uniform1f(U.stir, mood.stir); gl.uniform1f(U.lift, mood.lift); gl.uniform1f(U.dark, mood.dark); gl.drawArrays(gl.TRIANGLES, 0, 3); mg.drawImage(src, 0, 0); }
   function frame(now) {
     raf = 0;
     if (document.hidden || !ok) return;
     // phones: 30fps always. Elsewhere 60 while something is happening, 30 when it's only drifting.
     const gapMs = phone.matches || !(lively() || frame.busy) ? 1000 / 30 : 0;
-    if (now - last < gapMs - 3) { raf = requestAnimationFrame(frame); return; }
-    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; clock += dt;
+    if (now - last < gapMs - 3 && !fresh) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; fresh = false; clock += dt;
     let any = false, busy = false; const todo = [];
     for (const c of wins) { const s = adopt(c); if (!s.seen || (s.settled && !s.lit)) continue; if (!measure(c, s)) continue; todo.push([c, s]); if (s.lit) any = true; }
     feel(dt);
@@ -233,7 +233,7 @@ void main(){
     }
   }
 
-  const changed = () => { if (ok) wake(); else plain(); };
+  const changed = () => { if (ok) { fresh = true; wake(); } else plain(); };
   new MutationObserver(changed).observe(document.getElementById('app'), { childList: true, subtree: true });
   document.addEventListener('visibilitychange', () => { last = performance.now(); wake(); });
   addEventListener('resize', () => { for (const c of wins) { const s = state.get(c); if (s) s.settled = false; } wake(); });
