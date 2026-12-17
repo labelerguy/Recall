@@ -158,17 +158,17 @@ function judgeHTML(answer) {
   const p = parts(answer);
   if (!p) return { html: `<div class="back">${esc(answer)}</div>`, multi: false };
   const extra = String(answer).split('\n').filter(l => !/^([A-Za-z][A-Za-z /]{1,40}):\s*(.+)$/.test(l) && l.trim());
-  return { multi: true, html: `<div class="back"><p class="small muted">Check off only the parts you actually had. It counts as right only if you had every part.</p>` +
+  return { multi: true, html: `<div class="back"><p class="hint">Check off only the parts you actually had. It counts as right only if you had every part.</p>` +
     p.map((x, k) => `<label class="part"><input type="checkbox" data-part="${k}"> <span><b>${esc(x.label)}:</b> ${esc(x.value)}</span></label>`).join('') +
-    extra.map(l => `<p class="small muted" style="margin-top:10px">${esc(l)}</p>`).join('') + '</div>' };
+    extra.map(l => `<p class="hint">${esc(l)}</p>`).join('') + '</div>' };
 }
 // Elaboration (Pressley et al. 1988; Rogers, Kuiper & Kirker 1977): explain why it's true or tie it to your own life.
 // Asked when a card is new or was just missed; your note comes back on later reveals.
 function elabHTML(deck, i, ask) {
   const saved = store.get('elab:' + deck.id + ':' + cid(deck, i), '');
   if (!ask && !saved) return '';
-  if (!ask) return `<div class="elab"><p class="small muted">Your connection</p><p>${esc(saved)}</p></div>`;
-  return `<div class="elab"><label for="elab" class="small"><b>Make it stick:</b> why is this true, or what does it connect to in your own life?</label>
+  if (!ask) return `<div class="elab"><p class="lbl">Your connection</p><p>${esc(saved)}</p></div>`;
+  return `<div class="elab"><label for="elab"><b>Make it stick:</b> why is this true, or what does it connect to in your own life?</label>
     <textarea id="elab" placeholder="One line in your own words (optional)">${esc(saved)}</textarea></div>`;
 }
 function wireElab(deck, i) { const t = document.getElementById('elab'); if (t) t.oninput = () => store.set('elab:' + deck.id + ':' + cid(deck, i), t.value.trim()); }
@@ -225,7 +225,7 @@ async function hydrate(fig) {
   const i = +fig.dataset.i, c = deck.cards[i], img = fig.querySelector('img');
   if (c.image && !(c.wiki || c.commons)) { img.src = c.image; return; }
   const list = c.image ? [c.image, ...(await mediaList(c)).filter(u => u !== c.image)] : await mediaList(c);
-  if (!list.length) { img.remove(); fig.querySelector('[data-next]')?.remove(); fig.insertAdjacentHTML('afterbegin', '<p class="small muted">No picture found. Use Search images.</p>'); return; }
+  if (!list.length) { img.remove(); fig.querySelector('[data-next]')?.remove(); fig.insertAdjacentHTML('afterbegin', '<p class="hint">No picture found. Use Search images.</p>'); return; }
   const pick = store.get('pick:' + deck.id + ':' + cid(deck, i), 0) % list.length;
   img.src = list[pick];
   img.onerror = () => { const n = (pick + 1) % list.length; if (n !== pick && !img.dataset.tried) { img.dataset.tried = 1; store.set('pick:' + deck.id + ':' + cid(deck, i), n); img.src = list[n]; } };
@@ -237,6 +237,29 @@ new MutationObserver(() => {
   document.querySelectorAll('[data-count]:not([data-counted])').forEach(el => { el.dataset.counted = '1'; countUp(el); });
 }).observe(document.getElementById('app'), { childList: true, subtree: true });
 
+// ---------- shared pieces ----------
+// Topics are tubes, decks are bowls, sessions are tracks. Each is a well holding liquid (drawn by aura.js).
+// data-lit marks the few that carry the living light; the rest hold still, quiet liquid.
+const ICONS = {
+  go: 'M9 5.5 15.5 12 9 18.5', back: 'M15 5.5 8.5 12 15 18.5', plus: 'M12 5.5v13M5.5 12h13',
+  save: 'M12 4.5v10m-4-4 4 4 4-4M5 19h14', load: 'M12 14.5v-10m-4 4 4-4 4 4M5 19h14',
+  learn: 'M4.5 12a7.5 7.5 0 0 1 13-5.1L19.5 9M19.5 4.5V9H15M19.5 12a7.5 7.5 0 0 1-13 5.1L4.5 15M4.5 19.5V15H9',
+  cram: 'M13 3.5 5.5 13.5H12L11 20.5l7.5-10H12z', test: 'M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12.5h5M10 16h3',
+  cards: 'M8 7.5h11.5v12H8zM4.5 16V4.5H16',
+};
+// Titles like "Aviation · Final" break after the dot, never before it.
+const ttl = t => esc(t).replace(/ · /g, '\u00a0· ');
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const lum = (mode, at = '') => `<canvas class="aura" data-aura="${mode}" ${at} aria-hidden="true"></canvas>`;
+// The primary action: a raised cap with light escaping around its edge. One per screen.
+const keyBtn = (id, label, at = '', cls = '') => `<button class="btn primary key ${cls}" id="${id}" ${at}>${lum('rim')}<span class="cap">${label}</span></button>`;
+function vessel(kind, k, learned, total, lit) {
+  const v = total ? learned / total : 0;
+  return `<span class="${kind}" role="progressbar" aria-label="Cards learned" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${learned}">${lum('level', `data-key="${esc(k)}" data-level="${v}" style="--lv:${v}" ${lit ? 'data-lit' : ''}`)}</span>`;
+}
+const track = (v, label, now, max) => `<div class="progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}">${lum('track', `data-key="track" data-level="${v}" style="--lv:${v}" data-lit`)}</div>`;
+const backBtn = label => `<button class="round" id="up" aria-label="Back to ${esc(label)}">${ico('back')}</button>`;
+
 // ---------- dashboard ----------
 const countdown = d => d === 0 ? 'Exam today' : d === 1 ? 'Exam tomorrow' : d > 1 ? `Exam in ${d} days` : d !== null ? 'Exam passed' : '';
 // Mixing helps people tell similar pictures apart; it has not helped with word or term cards (RESEARCH.md #4).
@@ -247,43 +270,99 @@ function topicStats(t) {
   const due = t.decks.reduce((n, d) => n + dueCount(d), 0);
   return { total, learned, due, left: examIn(t) };
 }
+const topicRefs = t => t.decks.flatMap(refsOf);
+// Paused Learn sessions in a topic, newest first: the whole-topic one and any single-deck ones.
+function pausedIn(t) {
+  return [{ key: 'topic:' + t.id, deck: null }, ...t.decks.map(d => ({ key: d.id, deck: d }))]
+    .map(x => ({ ...x, s: savedSession(x.key, false) })).filter(x => x.s && x.s.queue.length).sort((a, b) => (b.s.at || 0) - (a.s.at || 0));
+}
+// The one thing to study now. Nearest exam first, using the same primary action that topic's own page would offer.
+// It only orders what's already there; it schedules nothing. A topic crammed today steps aside for the next one.
+function studyNow(live) {
+  for (const x of live) {
+    const t = x.t, key = 'topic:' + t.id;
+    if (x.left === 0) {
+      const cr = savedSession(key, true);
+      if (!cr && store.get('log', []).some(l => l.cram && l.key === key && l.at >= dayStart())) continue;
+      return { x, verb: cr ? 'Resume Cram' : 'Cram all', n: cr ? cr.queue.length : x.total, what: cr ? 'left' : 'cards', go: () => learn(topicRefs(t), false, true, t.title, home, key) };
+    }
+    const p = pausedIn(t)[0];
+    if (p) return { x, verb: 'Resume', n: p.s.queue.length, what: 'left', deck: p.deck, go: () => learn(p.deck ? refsOf(p.deck) : topicRefs(t), false, false, p.deck ? p.deck.title : t.title, home, p.key) };
+    if (x.due) return { x, verb: 'Start', n: x.due, what: 'due', go: () => learn(topicRefs(t), false, false, t.title, home, key) };
+  }
+  return null;
+}
+// Counts whole days. One turn of the dial is four weeks; the arc shrinks toward the top as the exam gets close.
+function dialHTML(nx) {
+  const d = nx ? nx.left : null, f = d === null ? 0 : Math.min(1, d / 28), a = f * 2 * Math.PI, C = 2 * Math.PI * 78;
+  const ticks = Array.from({ length: 28 }, (_, i) => `<line class="${i % 7 ? '' : 'wk'}" x1="100" x2="100" y1="${i % 7 ? 35 : 33}" y2="${i % 7 ? 38 : 43}" transform="rotate(${i * 360 / 28} 100 100)"/>`).join('');
+  const num = d === null ? '—' : d === 0 ? 'Today' : d, unit = d === null ? 'No exam date set' : d === 0 ? '' : d === 1 ? 'day' : 'days';
+  return `<${nx ? 'button' : 'div'} class="dial" ${nx ? `id="dial" aria-label="Next exam: ${esc(nx.t.title)}, ${countdown(d).toLowerCase()}"` : ''}>
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="groove" cx="100" cy="100" r="78"/><circle class="arc" cx="100" cy="100" r="78" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 100)"/>
+    ${ticks}${d === null ? '' : `<circle class="dot" cx="${(100 + 78 * Math.sin(a)).toFixed(2)}" cy="${(100 - 78 * Math.cos(a)).toFixed(2)}" r="7"/>`}</svg>
+    <span class="dial-in"><b class="${d === 0 ? 'word' : ''}">${num}</b>${unit ? `<span>${unit}</span>` : ''}${nx ? `<small>${ttl(nx.t.title)}</small>` : ''}</span></${nx ? 'button' : 'div'}>`;
+}
+function gaugesHTML(dueAll, totalAll, last) {
+  const log = store.get('log', []).filter(x => x.at > Date.now() - 7 * DAY), mins = log.reduce((n, x) => n + x.mins, 0);
+  const days = Array.from({ length: 7 }, (_, i) => { const a = dayStart(i - 6), b = dayStart(i - 5); return log.filter(x => x.at >= a && x.at < b).reduce((n, x) => n + x.mins, 0); });
+  const top = Math.max(1, ...days), R = 2 * Math.PI * 40, gap = last ? last.actual - last.predicted : 0;
+  return `<section class="gauges" aria-label="At a glance">
+    <div class="g-test"><span class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="groove" cx="50" cy="50" r="40"/>${last ? `<circle class="arc" cx="50" cy="50" r="40" stroke-dasharray="${last.actual / 100 * R} ${R}" transform="rotate(-90 50 50)"/><line class="guess" x1="50" y1="4" x2="50" y2="16" transform="rotate(${last.predicted * 3.6} 50 50)"/>` : ''}</svg><b>${last ? last.actual : '—'}</b></span>
+      <p><b>Last test</b><span>${last ? `Guessed ${last.predicted}%, gap ${gap > 0 ? '+' : ''}${gap}` : 'Guess, then test'}</span></p></div>
+    <div class="g-week"><p><b class="fig"><span data-count="${mins}">${mins}</span><small>min</small></b><span>${log.length} session${log.length === 1 ? '' : 's'} this week</span></p>
+      <span class="days" aria-hidden="true">${days.map(m => `<i style="--h:${m / top}"></i>`).join('')}</span></div>
+    <div class="g-due"><b class="fig" data-count="${dueAll}">${dueAll}</b><span>due today<br>of ${totalAll}</span></div>
+  </section>`;
+}
 function home() {
   nav(''); crumb(''); setView('home');
   const stats = topics.map(t => ({ t, ...topicStats(t) }));
   const upcoming = stats.filter(x => x.left !== null && x.left >= 0).sort((a, b) => a.left - b.left);
   const rank = x => x.left === null ? 1e6 : x.left >= 0 ? x.left : 2e6 - x.left;
   const rows = stats.slice().sort((a, b) => rank(a) - rank(b));
-  const live = stats.filter(x => !isPast(x.t)); // finished exams don't add to today's workload
+  const live = rows.filter(x => !isPast(x.t)), past = rows.filter(x => isPast(x.t)); // finished exams don't add to today's workload
   const dueAll = live.reduce((n, x) => n + x.due, 0);
   const learnedAll = live.reduce((n, x) => n + x.learned, 0), totalAll = live.reduce((n, x) => n + x.total, 0);
   let last = null;
   for (const d of decks) for (const r of store.get('tests:' + d.id, [])) if (!last || r.at > last.at) last = { ...r, deck: d };
-  const nx = upcoming[0];
+  const now = studyNow(live), d = new Date();
+  const when = x => x.left === null ? '' : countdown(x.left);
   app.innerHTML = `
-    <section class="hero"><p class="eyebrow">Learning headquarters</p><h1>What you're learning</h1></section>
     <div class="dash">
+      <section class="device">
+        <div class="now">
+          <p class="date"><b>${d.getMonth() + 1}/${d.getDate()}</b><span>${d.toLocaleDateString('en-US', { weekday: 'long' })}</span></p>
+          <div class="slot">
+            <p class="lbl">${now ? 'Study now' : topics.length ? 'All clear' : 'Start here'}</p>
+            <h1>${now ? ttl(now.x.t.title) : topics.length ? 'Nothing due today' : 'Nothing here yet'}</h1>
+            <p class="meta">${now ? [now.deck ? esc(now.deck.title) : '', when(now.x)].filter(Boolean).join(' · ') || `${now.x.total} cards` : topics.length ? 'Every card is scheduled for later. The gap is what makes it stick.' : 'Tell Claude "I want to learn ___" and it builds the topic, or import a Quizlet set.'}</p>
+            ${now ? keyBtn('now', `<span>${now.verb}</span><span class="n">${now.n} ${now.what}</span>`, `aria-label="${now.verb}: ${esc(now.x.t.title)}, ${now.n} ${now.what}"`) : topics.length ? '' : keyBtn('imp0', 'Import a set')}
+          </div>
+        </div>
+        ${topics.length ? `<div class="instruments">${dialHTML(upcoming[0])}
+          <figure class="pod"><span class="coal">${lum('blob', `data-key="pod" data-level="${totalAll ? learnedAll / totalAll : 0}" data-lit`)}</span><figcaption><b><span data-count="${learnedAll}">${learnedAll}</span>/${totalAll}</b> cards learned</figcaption></figure></div>` : ''}
+      </section>
       <div class="col">
-        ${rows.map((x, n) => `
-          <div class="topic${isPast(x.t) ? ' past' : ''}" data-n="${topics.indexOf(x.t)}" tabindex="0" role="button">
-            <div class="topic-top"><span class="pill">${esc(x.t.kind)}</span><span class="mono${x.left === 0 ? '' : ' muted'}">${countdown(x.left)}</span></div>
-            <h2>${esc(x.t.title)}</h2>
-            <div class="bar" role="progressbar" aria-label="Cards learned" aria-valuemin="0" aria-valuemax="${x.total}" aria-valuenow="${x.learned}"><i style="width:${x.total ? (x.learned / x.total) * 100 : 0}%"></i></div>
-            <div class="topic-foot mono"><span><span data-count="${x.learned}">${x.learned}</span>/${x.total} learned</span><span>${isPast(x.t) ? 'done' : `<span data-count="${x.due}">${x.due}</span> due today`}</span></div>
-          </div>`).join('') || '<div class="empty"><h2>Nothing here yet</h2><p class="muted">Tell Claude "I want to learn ___" and it builds the topic, or import a Quizlet set.</p></div>'}
-        <div class="row"><button class="btn" id="imp">Import a set</button><button class="btn ghost" id="exp">Back up progress</button><button class="btn ghost" id="restore">Restore a backup</button></div>
+        ${live.length ? `<h2 class="section">Topics</h2><div class="tubes">${live.map(x => { const p = pausedIn(x.t)[0]; return `
+          <div class="topic" data-n="${topics.indexOf(x.t)}" data-vt="t:${esc(x.t.id)}" tabindex="0" role="button">
+            <p class="fig"><span data-count="${x.learned}">${x.learned}</span><small>/${x.total}</small></p><p class="lbl">learned</p>
+            ${vessel('tube', 't:' + x.t.id, x.learned, x.total, now && now.x === x)}
+            <h3>${ttl(x.t.title)}</h3>
+            <p class="meta">${[p ? `${p.s.queue.length} left, paused` : `${x.due} due`, when(x)].filter(Boolean).join('<br>')}</p>
+          </div>`; }).join('')}</div>` : ''}
+        ${past.length ? `<h2 class="section">Finished</h2><div class="pasts">${past.map(x => `
+          <div class="topic past" data-n="${topics.indexOf(x.t)}" data-vt="t:${esc(x.t.id)}" tabindex="0" role="button">
+            ${vessel('tube mini', 't:' + x.t.id, x.learned, x.total)}
+            <div><h3>${ttl(x.t.title)}</h3><p class="meta">${x.learned}/${x.total} learned · exam passed</p></div>${ico('go')}
+          </div>`).join('')}</div>` : ''}
+        ${topics.length ? gaugesHTML(dueAll, totalAll, last) : ''}
+        <div class="tools"><button class="btn" id="imp">${ico('plus')}Import a set</button><button class="btn" id="exp">${ico('save')}<span>Back up<i> progress</i></span></button><button class="btn" id="restore">${ico('load')}<span>Restore<i> a backup</i></span></button></div>
+        <p class="foot"><a href="RESEARCH.md" target="_blank" rel="noopener">Why Recall works this way</a></p>
       </div>
-      <aside class="glance">
-        <p class="eyebrow">At a glance</p>
-        <div class="stat-row"><span>Due today</span><b class="mono ${dueAll ? 'gold' : ''}" data-count="${dueAll}">${dueAll}</b></div>
-        <div class="stat-row"><span>Next exam</span><b class="mono">${nx ? (nx.left === 0 ? 'Today' : `${nx.left}d`) : '—'}</b></div>
-        ${nx ? `<p class="small muted">${esc(nx.t.title)}</p>` : ''}
-        <div class="stat-row"><span>This week</span><b class="mono">${(() => { const w = store.get('log', []).filter(x => x.at > Date.now() - 7 * DAY); return `${w.length} · ${w.reduce((n, x) => n + x.mins, 0)}m`; })()}</b></div>
-        <div class="stat-row"><span>Cards learned</span><b class="mono"><span data-count="${learnedAll}">${learnedAll}</span>/${totalAll}</b></div>
-        <div class="stat-row"><span>Last test</span><b class="mono">${last ? `${last.actual}%` : '—'}</b></div>
-        ${last ? `<p class="small muted">You predicted ${last.predicted}%. Gap ${last.actual - last.predicted > 0 ? '+' : ''}${last.actual - last.predicted}.</p>` : '<p class="small muted">Run a blank-page test to see how your guess compares to your score.</p>'}
-        <a class="small muted" href="RESEARCH.md" target="_blank" rel="noopener">Why Recall works this way</a>
-      </aside>
     </div>`;
+  if (now) $('#now').onclick = now.go;
+  if ($('#imp0')) $('#imp0').onclick = importView;
+  if ($('#dial')) $('#dial').onclick = () => topicView(upcoming[0].t);
   app.querySelectorAll('.topic').forEach(el => pressable(el, () => topicView(topics[+el.dataset.n])));
   $('#restore').onclick = restoreProgress;
   $('#imp').onclick = importView;
@@ -294,28 +373,32 @@ function home() {
 function topicView(t) {
   nav('#t/' + encodeURIComponent(t.id)); crumb(t.title); setView('topic');
   const st = topicStats(t), eve = st.left === 0 || st.left === 1, key = 'topic:' + t.id;
+  const sv = savedSession(key, false), cr = savedSession(key, true);
+  const study = primary => { const l = sv ? ['Resume session', `${sv.queue.length} left`] : ['Study everything due', st.due], off = sv || st.due ? '' : 'disabled'; return primary ? keyBtn('all', `<span>${l[0]}</span><span class="n">${l[1]}</span>`, off) : `<button class="btn" id="all" ${off}>${l[0]} <span class="n">${l[1]}</span></button>`; };
+  const cram = primary => { const l = cr ? ['Resume Cram', `${cr.queue.length} left`] : ['Cram all', st.total]; return primary ? keyBtn('cramall', `<span>${l[0]}</span><span class="n">${l[1]}</span>`) : `<button class="btn" id="cramall">${l[0]} <span class="n">${l[1]}</span></button>`; };
   app.innerHTML = `
-    <p class="eyebrow"><button class="link" id="up">All topics</button> / ${esc(t.kind)}</p>
-    <h1>${esc(t.title)}</h1>
-    <p class="mono muted">${st.learned}/${st.total} learned · ${st.due} due today${st.left !== null ? ` · ${countdown(st.left).toLowerCase()}` : ''}</p>
-    <label class="opt">Exam or goal date <input type="date" id="exam" value="${examStr(t) || ''}"></label>
-    <p class="small muted">${examStr(t) ? 'Every deck here is spaced to this date.' : 'No date: Recall spaces for retention a month out.'}</p>
-    <div class="row">${(() => {
-      const sv = savedSession(key, false), cr = savedSession(key, true);
-      const study = `<button class="btn${st.left === 0 ? '' : ' primary'}" id="all" ${sv || st.due ? '' : 'disabled'}>${sv ? `Resume session (${sv.queue.length} left)` : `Study everything due (${st.due})`}</button>`;
-      const cram = eve ? `<button class="btn${st.left === 0 ? ' primary' : ''}" id="cramall">${cr ? `Resume Cram (${cr.queue.length} left)` : `Cram all ${st.total}`}</button>` : '';
-      return st.left === 0 ? cram + study : study + cram;
-    })()}</div>
-    <p class="small muted">${st.left === 0 ? 'Exam today: Cram runs every card once and leaves your schedule alone. Answer before you look.' : isVisual(t) ? 'Mixes cards from every deck. Mixed practice beat grouped practice for telling artists apart (Kornell & Bjork 2008).' : 'Runs the due cards from every deck in one session.'}</p>
-    <h2 class="section">Decks</h2>
-    ${t.decks.map((d, n) => `
-      <div class="deck" data-n="${n}" tabindex="0" role="button">
-        <div><b>${esc(d.title)}</b><span class="meta mono">${d.cards.length} cards · ${learnedCount(d)} learned</span></div>
-        <span class="due mono">${dueCount(d)} due</span>
-      </div>`).join('')}`;
+    <div class="page">
+    <section class="sheet" data-vt="t:${esc(t.id)}">
+      <div class="sheet-top">${backBtn('all topics')}<span class="lbl">${esc(t.kind)}</span></div>
+      <div class="lead"><div><h1>${ttl(t.title)}</h1>
+        <p class="fig big"><span data-count="${st.learned}">${st.learned}</span><small>/${st.total} learned</small></p>
+        <p class="meta">${st.due} due today${st.left !== null ? `<br>${countdown(st.left)}` : ''}</p></div>
+        ${vessel('tube tall', 't:' + t.id, st.learned, st.total, true)}</div>
+      <div class="acts">${st.left === 0 ? cram(true) + study(false) : study(true) + (eve ? cram(false) : '')}</div>
+      <p class="hint">${st.left === 0 ? 'Exam today: Cram runs every card once and leaves your schedule alone. Answer before you look.' : isVisual(t) ? 'Mixes cards from every deck. Mixed practice beat grouped practice for telling artists apart (Kornell & Bjork 2008).' : 'Runs the due cards from every deck in one session.'}</p>
+    </section>
+    <div class="side">
+      <h2 class="section">Decks</h2>
+      ${t.decks.map((d, n) => { const l = learnedCount(d), p = savedSession(d.id, false); return `
+        <div class="deck" data-n="${n}" data-vt="d:${esc(d.id)}" tabindex="0" role="button">
+          ${vessel('bowl', 'd:' + d.id, l, d.cards.length)}
+          <div><h3>${esc(d.title)}</h3><span class="meta">${l}/${d.cards.length} learned · ${p ? `${p.queue.length} left, paused` : `${dueCount(d)} due`}</span></div>${ico('go')}
+        </div>`; }).join('')}
+      <label class="opt date-opt"><span>Exam or goal date<small>${examStr(t) ? 'Every deck here is spaced to this date.' : 'No date: Recall spaces for a month out.'}</small></span><input type="date" id="exam" value="${examStr(t) || ''}"></label>
+    </div></div>`;
   $('#up').onclick = home;
   $('#exam').onchange = e => { store.set('exam:' + t.id, e.target.value || null); topicView(t); };
-  const refs = () => t.decks.flatMap(refsOf);
+  const refs = () => topicRefs(t);
   $('#all').onclick = () => learn(refs(), false, false, t.title, () => topicView(t), key);
   if ($('#cramall')) $('#cramall').onclick = () => learn(refs(), false, true, t.title, () => topicView(t), key);
   app.querySelectorAll('.deck').forEach(el => pressable(el, () => deckView(t.decks[+el.dataset.n])));
@@ -326,24 +409,35 @@ function topicView(t) {
 function deckView(deck) {
   nav('#d/' + encodeURIComponent(deck.id)); crumb(deck.title); setView('deck');
   const last = examIn(deck.topic) === 0; // on exam day Cram is the main button
-  const tests = store.get('tests:' + deck.id, []);
+  const tests = store.get('tests:' + deck.id, []), n = deck.cards.length, l = learnedCount(deck), due = dueCount(deck);
   const hist = tests.slice(-8).reverse().map(t =>
     `<tr><td>${new Date(t.at).toLocaleDateString()}</td><td>${t.predicted}%</td><td>${t.actual}%</td><td>${t.actual - t.predicted > 0 ? '+' : ''}${t.actual - t.predicted}</td></tr>`).join('');
+  const L = store.get('log', []).filter(x => x.title === deck.title).slice(-6).reverse();
+  const sl = savedSession(deck.id, false), sc = savedSession(deck.id, true);
+  const main = last ? keyBtn('cram', `<span>${sc ? 'Resume Cram' : 'Cram all'}</span><span class="n">${sc ? `${sc.queue.length} left` : n}</span>`)
+    : keyBtn('learn', `<span>${sl ? 'Resume Learn' : 'Learn'}</span><span class="n">${sl ? `${sl.queue.length} left` : `${due} due`}</span>`);
+  const mode = (id, ic, name, sub) => `<button class="mode" id="${id}">${ico(ic)}<b>${name}</b><span>${sub}</span></button>`;
   app.innerHTML = `
-    <p class="eyebrow"><button class="link" id="up">${esc(deck.topic.title)}</button></p>
-    <h1>${esc(deck.title)}</h1>
-    <p class="muted stat">${deck.cards.length} cards · ${dueCount(deck)} due today</p>
-    <label class="opt"><input type="checkbox" id="flip"> Answer with the term (show definition first)</label>
-    <div class="row">
-      <button class="btn${last ? '' : ' primary'}" id="learn">${savedSession(deck.id, false) ? `Resume Learn (${savedSession(deck.id, false).queue.length} left)` : 'Learn (due cards)'}</button>
-      <button class="btn${last ? ' primary' : ''}" id="cram">${savedSession(deck.id, true) ? `Resume Cram (${savedSession(deck.id, true).queue.length} left)` : 'Cram all'}</button>
-      <button class="btn" id="test">Blank-page test</button>
-      <button class="btn" id="cards">Flip cards</button>
-    </div>
-    <p class="small muted"><b>Learn</b>: recall each card to criterion, then it comes back on a schedule set by your exam date. <b>Cram</b>: every card once, last day only. <b>Test</b>: predict, then prove it. <a href="RESEARCH.md" target="_blank" rel="noopener">Why it works this way</a></p>
-    ${(() => { const L = store.get('log', []).filter(x => x.title === deck.title).slice(-6).reverse(); return L.length ? `<h2>Study sessions</h2><table><tr><th>Date</th><th>Cards</th><th>Misses</th><th>Min</th></tr>${L.map(x => `<tr><td>${new Date(x.at).toLocaleDateString()}</td><td>${x.cards}</td><td>${x.misses}</td><td>${x.mins}</td></tr>`).join('')}</table>` : ''; })()}
-    ${hist ? `<h2>Test history</h2><table><tr><th>Date</th><th>Predicted</th><th>Actual</th><th>Gap</th></tr>${hist}</table>` : ''}
-    ${deck.source === 'local' ? '<div class="row"><button class="btn" id="dl">Copy deck file (to add to the repo)</button><button class="btn" id="del">Delete deck</button></div>' : ''}`;
+    <div class="page">
+    <section class="sheet" data-vt="d:${esc(deck.id)}">
+      <div class="sheet-top">${backBtn(deck.topic.title)}<span class="lbl">${esc(deck.topic.title)}</span></div>
+      <div class="lead"><div><h1>${esc(deck.title)}</h1>
+        <p class="fig big"><span data-count="${l}">${l}</span><small>/${n} learned</small></p><p class="meta">${due} due today</p></div>
+        ${vessel('bowl big', 'd:' + deck.id, l, n, true)}</div>
+      <div class="acts">${main}</div>
+      <div class="modes">
+        ${last ? mode('learn', 'learn', 'Learn', sl ? `${sl.queue.length} left` : `${due} due`) : mode('cram', 'cram', 'Cram', sc ? `${sc.queue.length} left` : 'every card')}
+        ${mode('test', 'test', 'Test', 'blank page')}${mode('cards', 'cards', 'Flip', 'look only')}
+      </div>
+      <label class="opt toggle"><span>Answer with the term<small>Shows the definition first</small></span><input type="checkbox" id="flip"></label>
+    </section>
+    <div class="side">
+    ${L.length ? `<h2 class="section">Study sessions</h2><table><tr><th>Date</th><th>Cards</th><th>Misses</th><th>Min</th></tr>${L.map(x => `<tr><td>${new Date(x.at).toLocaleDateString()}</td><td>${x.cards}</td><td>${x.misses}</td><td>${x.mins}</td></tr>`).join('')}</table>` : ''}
+    ${hist ? `<h2 class="section">Test history</h2><table><tr><th>Date</th><th>Guess</th><th>Score</th><th>Gap</th></tr>${hist}</table>` : ''}
+    <h2 class="section">How the modes differ</h2>
+    <p class="note"><b>Learn</b> has you recall each card to criterion, then brings it back on a schedule set by your exam date. <b>Cram</b> runs every card once, last day only. <b>Test</b> has you predict, then prove it. <a href="RESEARCH.md" target="_blank" rel="noopener">Why it works this way</a></p>
+    ${deck.source === 'local' ? '<div class="tools"><button class="btn" id="dl">Copy deck file (to add to the repo)</button><button class="btn" id="del">Delete deck</button></div>' : ''}
+    </div></div>`;
   const flip = () => $('#flip').checked;
   $('#up').onclick = () => topicView(deck.topic);
   $('#learn').onclick = () => learn(refsOf(deck), flip(), false, deck.title, () => deckView(deck), deck.id);
@@ -396,7 +490,7 @@ function learn(refs, flip, cram, title, back, key) {
     const st = new Map([...new Set(refs.map(r => r.deck))].map(d => [d, srs(d)]));
     items = refs.filter(r => cram || isDue(st.get(r.deck)[r.i]));
     if (!items.length) {
-      app.innerHTML = `<h1>Nothing due</h1><p class="muted">Every card is scheduled for later. Recall it then, not now: the gap is what makes it stick.</p><button class="btn" id="back">Back</button>`;
+      app.innerHTML = `<section class="sheet quiet"><h1>Nothing due</h1><p class="meta">Every card is scheduled for later. Recall it then, not now: the gap is what makes it stick.</p><button class="btn" id="back">Back</button></section>`;
       $('#back').onclick = back; coachSee({ ...ctx, view: 'nothing' }); return;
     }
     items.forEach(r => { need.set(r, cram ? 1 : criterion(r.deck, r.i)); got.set(r, 0); });
@@ -404,7 +498,7 @@ function learn(refs, flip, cram, title, back, key) {
     ev('study', { topic: topic && topic.id, deck: soloDeck ? soloDeck.id : null, mixed: deckIds.length > 1, cram: !!cram });
   }
   const totalNeed = items.reduce((t, r) => t + need.get(r), 0);
-  let lastAct = Date.now(), lastPct = (progress / totalNeed) * 100, noGuess = 0, noElab = 0;
+  let lastAct = Date.now(), noGuess = 0, noElab = 0;
   const tick = () => { const n = Date.now(); active += Math.min(n - lastAct, 5 * 60000); lastAct = n; };
   const save = () => store.set(sk, {
     items: items.map(r => [r.deck.id, cid(r.deck, r.i)]), need: items.map(r => need.get(r)), got: items.map(r => got.get(r)),
@@ -426,10 +520,11 @@ function learn(refs, flip, cram, title, back, key) {
       logSession({ at: Date.now(), title, cards: items.length, misses, mins, cram: !!cram, key, topic: topic && topic.id });
       const nextDueAt = cram ? null : Math.min(...items.map(r => (srs(r.deck)[r.i] || {}).due || Infinity));
       setView('done');
-      app.innerHTML = `<div class="done-mark" aria-hidden="true"><i></i></div>
-        <h1>Session done</h1><p class="stat mono"><span data-count="${items.length}">${items.length}</span> cards to criterion · ${misses} misses · ${mins} min</p>
-        <p class="small muted">${cram ? 'Cram does not change the schedule.' : examIn(topic) === 0 ? 'Exam today, so these stay available for another pass.' : 'Each card is now scheduled for its next relearning session.'} Saved to your history.</p>
-        <button class="btn primary" id="back">Back</button>`;
+      app.innerHTML = `<section class="done"><div class="orb">${lum('fill', 'data-key="orb" data-lit')}<p class="cap"><b data-count="${items.length}">${items.length}</b><span>card${items.length === 1 ? '' : 's'}</span></p></div>
+        <h1>Session done</h1>
+        <p class="sum"><span><b>${misses}</b> miss${misses === 1 ? '' : 'es'}</span><span><b>${mins}</b> min</span></p>
+        <p class="meta">${cram ? 'Cram does not change the schedule.' : examIn(topic) === 0 ? 'Exam today, so these stay available for another pass.' : 'Each card is now scheduled for its next relearning session.'} Saved to your history.</p>
+        ${keyBtn('back', 'Back')}</section>`;
       $('#back').onclick = back;
       coachSee({ ...ctx, view: 'done', at: Date.now(), next: isFinite(nextDueAt) ? nextDueAt : null });
       return;
@@ -441,14 +536,12 @@ function learn(refs, flip, cram, title, back, key) {
     const pct = (progress / totalNeed) * 100;
     crumb(`${title} · ${cram ? 'Cram' : 'Learn'} · ${got.get(r)}/${need.get(r)} correct`);
     app.innerHTML = `
-      <div class="progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><i style="width:${lastPct}%"></i></div>
+      <div class="hud">${track(pct / 100, 'Session progress', Math.round(pct), 100)}<span class="left">${queue.length} left</span></div>
       <div class="card deal">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
-        ${firstTry ? '<p class="small muted">New card: guess before you look, even if you have no idea. A wrong guess still helps you learn it.</p>' : ''}
-        <textarea id="ans" aria-label="Your answer" placeholder="${firstTry ? 'Your best guess' : 'Answer from memory first. Type it or say it out loud.'}"></textarea>
-        <div class="act"><div class="row tight"><button class="btn primary" id="show">Reveal <span class="kbd">enter</span></button>${pips(got.get(r), need.get(r))}</div></div></div></div>
-      <div class="row"><button class="btn ghost" id="pause">Save and exit</button>${undo ? '<button class="btn ghost" id="undo">Undo last card</button>' : ''}<span class="small muted" style="align-self:center">Progress saves after every card.</span></div>`;
-    requestAnimationFrame(() => requestAnimationFrame(() => { const bar = app.querySelector('.progress i'); if (bar) bar.style.width = pct + '%'; }));
-    lastPct = pct;
+        <div class="ask"><textarea id="ans" aria-label="Your answer" enterkeyhint="go" placeholder="${firstTry ? 'Your best guess' : 'Answer from memory first'}"></textarea>
+        ${firstTry ? '<p class="hint">New card: guess before you look, even if you have no idea. A wrong guess still helps you learn it.</p>' : ''}</div>
+        <div class="act">${pips(got.get(r), need.get(r))}${keyBtn('show', 'Reveal <span class="kbd">enter</span>')}</div></div></div>
+      <div class="under"><button class="btn ghost" id="pause">Save and exit</button>${undo ? '<button class="btn ghost" id="undo">Undo last card</button>' : '<span class="hint">Progress saves after every card.</span>'}</div>`;
     coachSee(ctx);
     $('#pause').onclick = () => { tick(); save(); back(); };
     if (undo) $('#undo').onclick = () => {
@@ -472,7 +565,7 @@ function learn(refs, flip, cram, title, back, key) {
       card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
         ${typed ? `<div class="yours">You said: ${esc(typed)}</div>` : ''}${aImg}${j.html}
         ${elabHTML(deck, i, askElab)}
-        <div class="act"><div class="row"><button class="btn again" id="no">Missed <span class="kbd">←</span></button><button class="btn good" id="yes">Got it all <span class="kbd">enter</span></button>${j.multi ? '<span class="small muted keys">Press 1–9 to check parts, then enter.</span>' : ''}</div></div></div>`;
+        <div class="act grade"><button class="btn again" id="no">Missed <span class="kbd">←</span></button>${keyBtn('yes', 'Got it all <span class="kbd">enter</span>', '', 'good')}${j.multi ? '<span class="hint keys">Press 1–9 to check parts, then enter.</span>' : ''}</div></div>`;
       wireElab(deck, i);
       const yes = $('#yes');
       const boxes = [...app.querySelectorAll('[data-part]')];
@@ -543,11 +636,11 @@ function swipe(card, right, left, canRight) {
 // (Karpicke & Roediger 2008; Kornell & Bjork 2008), so the gap is shown and kept.
 function testView(deck, flip) {
   nav('#study'); crumb(deck.title + ' · Test'); setView('test'); coachSee({ view: 'test', deck, topic: deck.topic });
-  app.innerHTML = `
+  app.innerHTML = `<section class="sheet quiet">
     <h1>Blank-page test</h1>
     <p>Before you start: what percent of these ${deck.cards.length} cards will you get fully right? Your guess goes next to your real score.</p>
-    <input type="number" id="pred" min="0" max="100" inputmode="numeric" aria-label="Predicted percent right" placeholder="Predicted %">
-    <div class="row"><button class="btn primary" id="go">Start</button><button class="btn" id="quit">Back</button></div>`;
+    <p class="pred"><input type="number" id="pred" min="0" max="100" inputmode="numeric" enterkeyhint="go" aria-label="Predicted percent right" placeholder="0"><span>%</span></p>
+    <div class="acts">${keyBtn('go', 'Start')}<button class="btn" id="quit">Back</button></div></section>`;
   $('#quit').onclick = () => deckView(deck);
   $('#pred').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
   $('#pred').focus();
@@ -561,11 +654,12 @@ function testView(deck, flip) {
         const tests = store.get('tests:' + deck.id, []); tests.push({ at: Date.now(), predicted, actual }); store.set('tests:' + deck.id, tests);
         wrong.forEach(i => markMissed(deck, i));
         ev('test', { topic: deck.topic && deck.topic.id, deck: deck.id, predicted, actual });
-        app.innerHTML = `
-          <h1 class="big mono"><span data-count="${actual}" data-suffix="%">${actual}%</span></h1>
+        app.innerHTML = `<section class="sheet quiet score">
+          <h1 class="fig huge"><span data-count="${actual}" data-suffix="%">${actual}%</span></h1>
+          <div class="scale" aria-hidden="true">${lum('track', `data-key="score" data-level="${actual / 100}" style="--lv:${actual / 100}" data-lit`)}<i style="left:${predicted}%"></i></div>
           <p class="stat">Predicted ${predicted}% · actual ${actual}% · gap ${actual - predicted > 0 ? '+' : ''}${actual - predicted}</p>
-          <p>${wrong.length ? `${wrong.length} missed. ${wrong.length === 1 ? 'It\'s' : 'They\'re'} due now in Learn.` : 'Every card right. Keep your relearning sessions until the exam.'}</p>
-          <div class="row"><button class="btn primary" id="miss">Learn the ${wrong.length} missed</button><button class="btn" id="back">Back</button></div>`;
+          <p class="meta">${wrong.length ? `${wrong.length} missed. ${wrong.length === 1 ? 'It\'s' : 'They\'re'} due now in Learn.` : 'Every card right. Keep your relearning sessions until the exam.'}</p>
+          <div class="acts">${keyBtn('miss', `Learn the ${wrong.length} missed`)}<button class="btn" id="back">Back</button></div></section>`;
         $('#back').onclick = () => deckView(deck);
         $('#miss').onclick = () => { store.del(sessionKey(deck.id, false)); learn(refsOf(deck), flip, false, deck.title, () => deckView(deck), deck.id); };
         if (!wrong.length) $('#miss').remove();
@@ -574,20 +668,21 @@ function testView(deck, flip) {
       }
       const i = order[k]; const { q, a, img, aImg } = sides(deck, i, flip);
       app.innerHTML = `
-        <div class="progress" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="${order.length}" aria-valuenow="${k}"><i style="width:${(k / order.length) * 100}%"></i></div>
-        <div class="card">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
-          <textarea id="ans" aria-label="Your answer" placeholder="Write the full answer from memory"></textarea>
-          <div class="act"><div class="row"><button class="btn primary" id="show">Check</button></div></div></div></div>`;
-      app.insertAdjacentHTML('beforeend', `<div class="row"><button class="btn ghost" id="quit">Quit test</button><span class="small muted" style="align-self:center">Card ${k + 1} of ${order.length}. Quitting keeps your misses but saves no score.</span></div>`);
+        <div class="hud">${track(k / order.length, 'Test progress', k, order.length)}<span class="left">${k + 1} of ${order.length}</span></div>
+        <div class="card deal">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
+          <div class="ask"><textarea id="ans" aria-label="Your answer" placeholder="Write the full answer from memory"></textarea></div>
+          <div class="act">${keyBtn('show', 'Check')}</div></div></div>
+        <div class="under"><button class="btn ghost" id="quit">Quit test</button><span class="hint">Quitting keeps your misses but saves no score.</span></div>`;
       $('#quit').onclick = () => { wrong.forEach(i => markMissed(deck, i)); deckView(deck); };
       $('#ans').focus();
       $('#show').onclick = () => {
         const typed = $('#ans').value.trim(); const j = judgeHTML(a);
-        app.querySelector('.card').innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
+        const card = app.querySelector('.card'); card.classList.remove('deal'); card.classList.add('revealed');
+        card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
           <div class="yours">You wrote: ${esc(typed || '(nothing)')}</div>${aImg}${j.html}
-          <div class="act"><div class="row"><button class="btn again" id="no">Wrong</button><button class="btn good" id="yes">Right</button></div></div></div>`;
+          <div class="act grade"><button class="btn again" id="no">Wrong</button>${keyBtn('yes', 'Right', '', 'good')}</div></div>`;
         const yes = $('#yes');
-        if (j.multi) { const boxes = [...app.querySelectorAll('[data-part]')]; const sync = () => { yes.disabled = !boxes.every(b => b.checked); yes.style.opacity = yes.disabled ? .4 : 1; }; boxes.forEach(b => b.onchange = sync); sync(); }
+        if (j.multi) { const boxes = [...app.querySelectorAll('[data-part]')]; const sync = () => { yes.disabled = !boxes.every(b => b.checked); }; boxes.forEach(b => b.onchange = sync); sync(); }
         yes.onclick = () => { right++; k++; step(); };
         $('#no').onclick = () => { wrong.push(i); k++; step(); };
       };
@@ -597,26 +692,35 @@ function testView(deck, flip) {
 }
 
 // ---------- flip cards ----------
+const GOO = 'M34 2A32 32 0 0 1 60 15Q74 27 88 15A32 32 0 1 1 88 53Q74 41 60 53A32 32 0 1 1 34 2Z';
 function flipCards(deck, flip) {
   nav('#study'); setView('flip'); ev('flip', { topic: deck.topic && deck.topic.id, deck: deck.id });
   coachSee({ view: 'flip', deck, topic: deck.topic });
   const order = deck.cards.map((_, i) => i); let k = 0, shown = false;
+  const turn = () => {
+    const a = $('#c .side-a'), b = $('#c .side-b');
+    $('#c').classList.toggle('over', shown); a.inert = shown; b.inert = !shown;
+  };
   const draw = () => {
     const { q, a, img, aImg } = sides(deck, order[k], flip);
     crumb(`${deck.title} · ${k + 1}/${order.length}`);
     app.innerHTML = `
-      <div class="card${shown ? ' flipped' : ''}" id="c">
-        ${img}
-        <div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
-        ${shown ? `<div class="back">${aImg}${esc(a)}</div>` : ''}</div>
+      <div class="hud">${track((k + 1) / order.length, 'Deck position', k + 1, order.length)}<span class="left">${k + 1} of ${order.length}</span></div>
+      <div class="turn" id="c">
+        <div class="card side-a">${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div></div></div>
+        <div class="card side-b"><div class="cbody"><p class="lbl">${esc(q)}</p>${aImg}<div class="face answer">${esc(a)}</div></div></div>
       </div>
-      <div class="row"><button class="btn" id="p">Prev</button><button class="btn primary" id="f">Flip <span class="kbd">space</span></button><button class="btn" id="n">Next</button><button class="btn" id="back">Done</button></div>
-      <p class="small muted">Flipping is closer to rereading than to recall. In Roediger & Karpicke (2006), restudying won at 5 minutes and lost at 2 days and 1 week. Use Learn or Test before an exam.</p>`;
-    $('#f').onclick = () => { shown = !shown; draw(); };
+      <div class="flipbar">
+        <div class="goo"><svg viewBox="0 0 148 68" aria-hidden="true"><path d="${GOO}"/></svg><button id="p" aria-label="Previous card">${ico('back')}</button><button id="n" aria-label="Next card">${ico('go')}</button></div>
+        ${keyBtn('f', 'Flip <span class="kbd">space</span>')}</div>
+      <div class="under"><button class="btn ghost" id="back">Done</button><p class="hint">Flipping is closer to rereading than to recall. Restudying won at 5 minutes and lost at 2 days and 1 week (Roediger & Karpicke 2006). Use Learn or Test before an exam.</p></div>`;
+    turn();
+    $('#f').onclick = () => { shown = !shown; turn(); };
+    $('#c').onclick = e => { if (!e.target.closest('a,button') && !String(getSelection())) $('#f').click(); };
     $('#n').onclick = () => { k = (k + 1) % order.length; shown = false; draw(); };
     $('#p').onclick = () => { k = (k - 1 + order.length) % order.length; shown = false; draw(); };
     $('#back').onclick = () => { document.onkeydown = null; deckView(deck); };
-    document.onkeydown = e => { if (e.target.closest && e.target.closest('button,a') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); shown = !shown; draw(); } if (e.key === 'ArrowRight') $('#n').click(); if (e.key === 'ArrowLeft') $('#p').click(); };
+    document.onkeydown = e => { if (e.target.closest && e.target.closest('button,a') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); $('#f').click(); } if (e.key === 'ArrowRight') $('#n').click(); if (e.key === 'ArrowLeft') $('#p').click(); };
   };
   draw();
 }
@@ -624,17 +728,15 @@ function flipCards(deck, flip) {
 // ---------- import ----------
 function importView() {
   nav('#study'); crumb('Import'); setView('import'); coachSee({ view: 'import' });
-  app.innerHTML = `
+  app.innerHTML = `<section class="sheet form">
     <h1>Import a deck</h1>
-    <p class="small">In Quizlet: open the set, click <b>⋯</b> then <b>Export</b>, keep "Tab" between term and definition and "New line" between cards, then copy. Paste below.</p>
-    <p class="small muted">Images: start a term with <code>img:URL |</code> to show a picture on the front, e.g. <code>img:https://.../olmec.jpg | Focus work 1</code>.</p>
-    <input type="text" id="topic" aria-label="Topic" placeholder="Topic (e.g. Countries, ACCT Exam 3)">
-    <p></p>
-    <input type="text" id="title" aria-label="Deck name" placeholder="Deck name">
-    <p></p>
-    <textarea id="raw" aria-label="Cards to import" style="min-height:220px" placeholder="term&#9;definition"></textarea>
-    <div class="row"><button class="btn primary" id="save">Save deck</button><button class="btn" id="back">Cancel</button></div>
-    <p id="msg" class="small muted" role="status"></p>`;
+    <p>In Quizlet: open the set, click <b>⋯</b> then <b>Export</b>, keep "Tab" between term and definition and "New line" between cards, then copy. Paste below.</p>
+    <div class="pair"><label class="field"><span>Topic</span><input type="text" id="topic" placeholder="Countries, ACCT Exam 3"></label>
+    <label class="field"><span>Deck name</span><input type="text" id="title" placeholder="Capitals"></label></div>
+    <label class="field"><span>Cards</span><textarea id="raw" aria-label="Cards to import" placeholder="term&#9;definition"></textarea></label>
+    <p class="hint">Pictures: start a term with <code>img:URL |</code> to show one on the front, e.g. <code>img:https://.../olmec.jpg | Focus work 1</code>.</p>
+    <p id="msg" class="msg" role="status"></p>
+    <div class="acts">${keyBtn('save', 'Save deck')}<button class="btn" id="back">Cancel</button></div></section>`;
   $('#back').onclick = home;
   $('#save').onclick = () => {
     const title = $('#title').value.trim() || 'Imported deck';
@@ -682,9 +784,9 @@ function restoreProgress() {
       try { JSON.parse(data[k]); return true; } catch { return false; }
     }) : [];
     nav('#study'); crumb('Restore'); setView('import');
-    app.innerHTML = keys.length ? `<h1>Restore this backup?</h1><p>It replaces all Recall progress in this browser with the backup. This can't be undone, so back up this device first if it has progress you want.</p>
-      <div class="row"><button class="btn primary" id="yes">Replace progress</button><button class="btn" id="back">Cancel</button></div>`
-      : `<h1>That isn't a Recall backup</h1><p>Pick the recall-progress.json file that Back up progress saved. Nothing was changed.</p><div class="row"><button class="btn primary" id="back">Back</button></div>`;
+    app.innerHTML = `<section class="sheet quiet">${keys.length ? `<h1>Restore this backup?</h1><p>It replaces all Recall progress in this browser with the backup. This can't be undone, so back up this device first if it has progress you want.</p>
+      <div class="acts"><button class="btn again" id="yes">Replace progress</button><button class="btn" id="back">Cancel</button></div>`
+      : `<h1>That isn't a Recall backup</h1><p>Pick the recall-progress.json file that Back up progress saved. Nothing was changed.</p><div class="acts"><button class="btn" id="back">Back</button></div>`}</section>`;
     $('#back').onclick = home;
     if (keys.length) $('#yes').onclick = () => {
       try {
