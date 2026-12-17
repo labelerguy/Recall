@@ -1,0 +1,213 @@
+{
+ "title": "Everything else",
+ "cards": [
+  {
+   "front": "Charles Lindbergh",
+   "back": "Aided U.S. aviation development and training in WWII"
+  },
+  {
+   "front": "Franklin D. Roosevelt",
+   "back": "Led wartime mobilization and aircraft production"
+  },
+  {
+   "front": "Douglas MacArthur",
+   "back": "UN commander in Korea"
+  },
+  {
+   "front": "Neil Armstrong",
+   "back": "First human on the Moon"
+  },
+  {
+   "front": "Buzz Aldrin",
+   "back": "Second human on the Moon"
+  },
+  {
+   "front": "Chris Cassidy",
+   "back": "Former Navy SEAL who served on the ISS"
+  },
+  {
+   "front": "B-24",
+   "back": "Long-range bomber, multiple theaters"
+  },
+  {
+   "front": "Bf 109",
+   "back": "Main German fighter"
+  },
+  {
+   "front": "Zero",
+   "back": "Highly maneuverable Japanese fighter"
+  },
+  {
+   "front": "B-36 Peacemaker",
+   "back": "Long-range strategic bomber built for nuclear deterrence"
+  },
+  {
+   "front": "Sputnik 1",
+   "back": "First artificial satellite"
+  },
+  {
+   "front": "Vostok 1",
+   "back": "Carried Gagarin into orbit"
+  },
+  {
+   "front": "Lunar Module",
+   "back": "Carried astronauts between lunar orbit and the surface"
+  },
+  {
+   "front": "Space Shuttle",
+   "back": "Reusable; launched satellites and helped build the ISS"
+  },
+  {
+   "front": "ISS",
+   "back": "International research lab in low Earth orbit"
+  },
+  {
+   "front": "Falcon 9",
+   "back": "SpaceX's rocket"
+  },
+  {
+   "front": "Dragon",
+   "back": "SpaceX's spacecraft"
+  },
+  {
+   "front": "Strategic bombing",
+   "back": "Hitting industry, transport and infrastructure"
+  },
+  {
+   "front": "Tactical air support",
+   "back": "Aircraft helping ground forces"
+  },
+  {
+   "front": "Close air support",
+   "back": "Hitting enemies near friendly troops"
+  },
+  {
+   "front": "Fighter escort",
+   "back": "Fighters that protect bombers"
+  },
+  {
+   "front": "Dive bombing",
+   "back": "Diving at a target for accuracy"
+  },
+  {
+   "front": "Firebombing",
+   "back": "Incendiary bombs that start widespread fires"
+  },
+  {
+   "front": "Kamikaze",
+   "back": "Japanese suicide attacks on ships, late in WWII"
+  },
+  {
+   "front": "Blitzkrieg",
+   "back": "\"Lightning war\": fast, coordinated armor and aircraft"
+  },
+  {
+   "front": "Luftwaffe",
+   "back": "German air force"
+  },
+  {
+   "front": "RADAR",
+   "back": "Radio waves that detect and track aircraft"
+  },
+  {
+   "front": "Aircraft carrier",
+   "back": "Warship that launches and recovers aircraft"
+  },
+  {
+   "front": "Air logistics",
+   "back": "Moving troops and supplies by air"
+  },
+  {
+   "front": "Jet propulsion",
+   "back": "Thrust from high-speed exhaust gases"
+  },
+  {
+   "front": "Atomic warfare",
+   "back": "War with nuclear weapons"
+  },
+  {
+   "front": "Cold War",
+   "back": "U.S.-Soviet rivalry without direct large-scale war"
+  },
+  {
+   "front": "Reconnaissance",
+   "back": "Gathering information on an enemy"
+  },
+  {
+   "front": "Supersonic",
+   "back": "Faster than sound"
+  },
+  {
+   "front": "Helicopter air mobility",
+   "back": "Moving troops and supplies quickly by helicopter"
+  },
+  {
+   "front": "Space Race",
+   "back": "U.S.-Soviet contest for space milestones"
+  },
+  {
+   "front": "NASA",
+   "back": "U.S. civilian space and aeronautics agency"
+  },
+  {
+   "front": "Escape velocity",
+   "back": "Speed needed to escape a body's gravity"
+  },
+  {
+   "front": "Liquid-fueled rocket",
+   "back": "Burns liquid fuel with an oxidizer"
+  },
+  {
+   "front": "Artificial satellite",
+   "back": "Human-made object in orbit"
+  },
+  {
+   "front": "Rendezvous and docking",
+   "back": "Two spacecraft meet and connect"
+  },
+  {
+   "front": "Reusable spacecraft",
+   "back": "Flies more than one mission"
+  },
+  {
+   "front": "Doolittle Raid on Tokyo",
+   "back": "1942"
+  },
+  {
+   "front": "Tokyo firebombing",
+   "back": "March 1945"
+  },
+  {
+   "front": "Berlin Airlift",
+   "back": "1948-49"
+  },
+  {
+   "front": "Korean War",
+   "back": "1950-53"
+  },
+  {
+   "front": "Vietnam War",
+   "back": "1955-75"
+  },
+  {
+   "front": "Powers's U-2 shot down",
+   "back": "1960"
+  },
+  {
+   "front": "Glenn orbits Earth",
+   "back": "1962"
+  },
+  {
+   "front": "First Space Shuttle mission",
+   "back": "1981"
+  },
+  {
+   "front": "ISS construction begins",
+   "back": "1998"
+  },
+  {
+   "front": "SpaceX founded",
+   "back": "2002"
+  }
+ ]
+}

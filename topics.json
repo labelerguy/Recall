@@ -1,5 +1,17 @@
 [
   {
+    "id": "avia-final",
+    "title": "Aviation · Final",
+    "kind": "Class",
+    "exam": "2026-12-17",
+    "decks": [
+      "avia-final-written.json",
+      "avia-final-dates.json",
+      "avia-final-core.json",
+      "avia-final-rest.json"
+    ]
+  },
+  {
     "id": "arhi-exam3",
     "title": "Art History · Exam 3",
     "kind": "Class",

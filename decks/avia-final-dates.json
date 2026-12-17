@@ -1,0 +1,45 @@
+{
+ "title": "Ten dates to know",
+ "cards": [
+  {
+   "front": "WWII begins in Europe",
+   "back": "1939"
+  },
+  {
+   "front": "Battle of Britain",
+   "back": "1940"
+  },
+  {
+   "front": "Pearl Harbor",
+   "back": "1941"
+  },
+  {
+   "front": "Battle of Midway",
+   "back": "1942"
+  },
+  {
+   "front": "D-Day",
+   "back": "1944"
+  },
+  {
+   "front": "Atomic bombs; WWII ends",
+   "back": "1945"
+  },
+  {
+   "front": "Yeager breaks the sound barrier",
+   "back": "1947"
+  },
+  {
+   "front": "Sputnik 1 launches",
+   "back": "1957"
+  },
+  {
+   "front": "Gagarin, Shepard and JFK's Moon speech",
+   "back": "1961"
+  },
+  {
+   "front": "Apollo 11 lands on the Moon",
+   "back": "1969"
+  }
+ ]
+}

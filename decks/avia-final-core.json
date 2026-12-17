@@ -1,0 +1,165 @@
+{
+ "title": "Core people, aircraft and terms",
+ "cards": [
+  {
+   "front": "Hap Arnold",
+   "back": "Expanded the U.S. Army Air Forces in WWII"
+  },
+  {
+   "front": "Curtis LeMay",
+   "back": "Firebombed Japan, then shaped SAC"
+  },
+  {
+   "front": "Jimmy Doolittle",
+   "back": "Led the 1942 Tokyo raid"
+  },
+  {
+   "front": "Hermann Göring",
+   "back": "Commanded the Luftwaffe"
+  },
+  {
+   "front": "John Boyd",
+   "back": "OODA Loop: Observe, Orient, Decide, Act"
+  },
+  {
+   "front": "Giulio Douhet",
+   "back": "Italian theorist: bomb industry and population"
+  },
+  {
+   "front": "Billy Mitchell",
+   "back": "U.S. air power advocate; showed planes could beat ships"
+  },
+  {
+   "front": "Hugh Trenchard",
+   "back": "Helped establish the RAF; pushed strategic bombing"
+  },
+  {
+   "front": "Chuck Yeager",
+   "back": "First to break the sound barrier in level flight"
+  },
+  {
+   "front": "Francis Gary Powers",
+   "back": "U-2 pilot shot down over the USSR"
+  },
+  {
+   "front": "Wernher von Braun",
+   "back": "V-2, then Saturn V"
+  },
+  {
+   "front": "Konstantin Tsiolkovsky",
+   "back": "Math of spaceflight"
+  },
+  {
+   "front": "Robert Goddard",
+   "back": "Liquid-fueled rocket pioneer"
+  },
+  {
+   "front": "Yuri Gagarin",
+   "back": "First human in space, on Vostok 1"
+  },
+  {
+   "front": "Alan Shepard",
+   "back": "First American in space (suborbital)"
+  },
+  {
+   "front": "John Glenn",
+   "back": "First American to orbit Earth"
+  },
+  {
+   "front": "Michael Collins",
+   "back": "Stayed in lunar orbit on Apollo 11"
+  },
+  {
+   "front": "B-17",
+   "back": "Daylight bombing over Europe"
+  },
+  {
+   "front": "B-29",
+   "back": "Dropped the atomic bombs"
+  },
+  {
+   "front": "P-51 Mustang",
+   "back": "Long-range bomber escort"
+  },
+  {
+   "front": "Spitfire",
+   "back": "British fighter, Battle of Britain"
+  },
+  {
+   "front": "Me 262",
+   "back": "German operational jet fighter"
+  },
+  {
+   "front": "B-52 Stratofortress",
+   "back": "Long-range Cold War bomber for conventional and nuclear weapons"
+  },
+  {
+   "front": "F-86 Sabre",
+   "back": "American jet that fought the MiG-15 in Korea"
+  },
+  {
+   "front": "MiG-15",
+   "back": "Soviet-designed jet that fought the F-86 in Korea"
+  },
+  {
+   "front": "U-2",
+   "back": "High-altitude spy plane"
+  },
+  {
+   "front": "SR-71",
+   "back": "Extremely fast, high spy plane"
+  },
+  {
+   "front": "UH-1 Huey",
+   "back": "Vietnam troop transport and medevac"
+  },
+  {
+   "front": "V-2",
+   "back": "German WWII ballistic missile; shaped later rockets"
+  },
+  {
+   "front": "Saturn V",
+   "back": "Rocket that launched Apollo to the Moon"
+  },
+  {
+   "front": "Air superiority",
+   "back": "Enough control of the air to operate freely"
+  },
+  {
+   "front": "Dowding System",
+   "back": "Britain's integrated air defense network"
+  },
+  {
+   "front": "Containment",
+   "back": "Stopping the spread of communism"
+  },
+  {
+   "front": "Deterrence",
+   "back": "Preventing attack by threatening retaliation"
+  },
+  {
+   "front": "MAD",
+   "back": "A nuclear attack would destroy both sides"
+  },
+  {
+   "front": "SAC",
+   "back": "Command that ran U.S. nuclear bombers"
+  },
+  {
+   "front": "ICBM",
+   "back": "Missile that carries a warhead across continents"
+  },
+  {
+   "front": "SAM",
+   "back": "Ground-launched missile that destroys aircraft"
+  },
+  {
+   "front": "Suborbital flight",
+   "back": "Reaches space, does not circle Earth (Shepard)"
+  },
+  {
+   "front": "Orbital flight",
+   "back": "Circles Earth, continuously falling around it (Glenn)"
+  }
+ ]
+}
