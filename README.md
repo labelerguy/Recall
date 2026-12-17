@@ -20,7 +20,7 @@ By hand: add a deck file to `decks/` and list it under a topic in `topics.json`.
 You can also paste a Quizlet export into **Import a set**. That deck lives only in that browser until its file is added to the repo.
 
 ## Progress
-Saved in your browser. Each device keeps its own. **Back up progress** on the home screen saves a file; **Restore a backup** loads it on another device or after clearing your browser. Restoring replaces what's on that device.
+Saved in your browser. Each device keeps its own. **Back up progress** on the home screen saves a file; **Restore a backup** (shown as Back up and Restore on phones) loads it on another device or after clearing your browser. Restoring replaces what's on that device.
 
 Progress is tied to each card's front, not its position, so you can add, remove or reorder cards in a deck file. Changing a card's front starts that card over; changing its back doesn't.
 

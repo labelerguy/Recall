@@ -221,21 +221,21 @@
     const t = tips[idx];
     const on = store.get('coach:sound', true);
     panel.innerHTML = !t ? `
-      <div class="cp-head"><span class="eyebrow">Coach</span><button class="cp-x" data-x aria-label="Close">×</button></div>
+      <div class="cp-head"><span class="lbl">Coach</span><button class="cp-x" data-x aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <h3>Nothing to flag.</h3>
       <p>${(() => { const n = topics.filter(t => !isPast(t)).reduce((a, t) => a + topicDue(t), 0); return n ? `${plural(n, 'card')} due across your topics. Study what's due, and I'll speak up if you drift.` : 'Nothing due anywhere. The gap is doing the work right now.'; })()}</p>
-      <div class="cp-foot"><a class="small" href="RESEARCH.md" target="_blank" rel="noopener">What I go by</a><button class="link small" data-sound>Sound ${on ? 'on' : 'off'}</button></div>`
+      <div class="cp-foot"><a href="RESEARCH.md" target="_blank" rel="noopener">What I go by</a><button class="link" data-sound>Sound ${on ? 'on' : 'off'}</button></div>`
       : `
-      <div class="cp-head"><span class="eyebrow">Coach${tips.length > 1 ? ` · <span class="mono">${idx + 1}/${tips.length}</span>` : ''}</span><button class="cp-x" data-x aria-label="Close">×</button></div>
+      <div class="cp-head"><span class="lbl">Coach${tips.length > 1 ? ` · <span>${idx + 1}/${tips.length}</span>` : ''}</span><button class="cp-x" data-x aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <h3>${esc(t.title)}</h3>
       <p>${esc(t.body)}</p>
       <p class="cp-src">Source: ${esc(t.src)} · <a href="RESEARCH.md" target="_blank" rel="noopener">details</a></p>
       <div class="cp-acts">
-        ${t.action ? `<button class="btn primary" data-go>${esc(t.action.label)}</button>` : ''}
+        ${t.action ? `<button class="btn lead-btn" data-go>${esc(t.action.label)}</button>` : ''}
         <button class="btn" data-later>${t.action ? 'Not now' : 'Got it'}</button>
         ${tips.length > 1 ? `<button class="btn ghost" data-next>Next tip</button>` : ''}
       </div>
-      <div class="cp-foot"><span class="small muted">${t.action ? '"Not now" hides this for 12 hours.' : ''}</span><button class="link small" data-sound>Sound ${on ? 'on' : 'off'}</button></div>`;
+      <div class="cp-foot"><span class="hint">${t.action ? '"Not now" hides this for 12 hours.' : ''}</span><button class="link" data-sound>Sound ${on ? 'on' : 'off'}</button></div>`;
     panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap');
     panel.querySelector('[data-x]').onclick = close;
     panel.querySelector('[data-sound]').onclick = () => { store.set('coach:sound', !on); if (!on) chime(); paintPanel(); };
