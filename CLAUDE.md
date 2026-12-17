@@ -9,6 +9,7 @@ Recall is Sir's learning headquarters: a static site on GitHub Pages (labelerguy
    ```
    - Multi-part answers: put one `Label: value` per line in `back` (e.g. `Name: ...`, `Date: ...`). Recall scores each part separately.
    - Picture on the front: add `"wiki": ["Wikipedia_Article_Title"]` (live image) or `"image": "https://..."`, plus `"search": "name"` for the backup search link. Use a front that doesn't give the answer away.
+   - Progress is keyed to the card's front (plus its picture). Adding, removing or reordering cards is safe; rewording a front resets that card.
    - Keep each card to one fact or one tightly linked set. Short definitions Sir can memorize, not paragraphs.
 2. Add or update the topic in `topics.json`: `id`, `title`, `kind` ("Class" or "Personal"), `exam` (YYYY-MM-DD or null), `decks` (file names).
 3. Every fact on a card must be checked. For class material, use Sir's own course material first. Flag anything you couldn't verify instead of guessing.

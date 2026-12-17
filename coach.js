@@ -9,6 +9,7 @@
   const SRC = {
     mix: 'Kornell & Bjork 2008, Psychological Science',
     test: 'Roediger & Karpicke 2006, Psychological Science',
+    sameday: 'Rowland 2014, Psychological Bulletin',
     keep: 'Karpicke & Roediger 2008, Science',
     space: 'Cepeda et al. 2008, Psychological Science',
     judge: 'Karpicke & Roediger 2008; Dunlosky & Rawson 2012',
@@ -18,9 +19,8 @@
   const HOUR = 3600000;
   const fmtDay = ms => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
   // whole days from today to the exam date (0 = today, negative = past), using local calendar days
-  const examDays = t => { const ex = examStr(t); return ex ? Math.round((new Date(ex + 'T00:00:00').getTime() - today0()) / DAY) : null; };
+  const examDays = t => examIn(t);
   const evs = () => store.get('coach:ev', []);
   const topicDue = t => t.decks.reduce((n, d) => n + dueCount(d), 0);
   const topicLearned = t => t.decks.reduce((n, d) => n + learnedCount(d), 0);
@@ -32,8 +32,9 @@
   // ---------- rules: each returns tips for one topic in the current context ----------
   const rules = [
     // Blocked practice: the last sessions in this topic were one deck at a time while other decks wait.
+    // Picture decks only: mixing hasn't helped with word and term cards (RESEARCH.md #4).
     (ctx, t) => {
-      if (t.decks.length < 2 || !['home', 'topic', 'deck', 'done'].includes(ctx.view)) return [];
+      if (t.decks.length < 2 || !isVisual(t) || isPast(t) || !['home', 'topic', 'deck', 'done'].includes(ctx.view)) return [];
       const s = evs().filter(e => e.type === 'study' && e.topic === t.id && !e.cram && e.at > Date.now() - 10 * DAY);
       const last = s[s.length - 1], prev = s[s.length - 2];
       if (!last || last.mixed) return [];
@@ -60,7 +61,7 @@
         key: `cover:${t.id}:${cold.map(x => x.id).join(',')}`, prio: 75,
         title: `${short(cold[0].title)} hasn't been touched`,
         body: `${short(lead.x.title)}: ${lead.l}/${lead.x.cards.length} learned. ${cold.map(x => `${short(x.title)}: 0/${x.cards.length}`).join('. ')}. Exam in ${plural(d, 'day')}. Bring the cold deck into the mix now so it gets more than one session before the test.`,
-        src: `${SRC.mix}; ${SRC.space}`, action: { label: 'Study everything due', run: studyDue(t) },
+        src: SRC.space, action: { label: 'Study everything due', run: studyDue(t) },
       }];
     },
     // Exam today, tomorrow, or just past.
@@ -70,8 +71,8 @@
       if (d === 0) return [{
         key: `examday:${t.id}:${examStr(t)}`, prio: 95,
         title: `${t.title} is today`,
-        body: `Not the day for new material. One Cram pass runs every card once and leaves your schedule alone. Testing yourself beats rereading even this late, so answer before you look.`,
-        src: SRC.test, action: { label: 'Cram the whole topic', run: () => learn(allRefs(t), false, true, t.title, () => topicView(t), 'topic:' + t.id) },
+        body: `Not the day for new material. One Cram pass runs every card once and leaves your schedule alone. Answer before you look: testing still beat restudying when the test was under a day away, just by less (g = 0.41, versus 0.69 at a day or more).`,
+        src: SRC.sameday, action: { label: 'Cram the whole topic', run: () => learn(allRefs(t), false, true, t.title, () => topicView(t), 'topic:' + t.id) },
       }];
       if (d === 1 && topicDue(t)) return [{
         key: `eve:${t.id}:${examStr(t)}`, prio: 90,
@@ -92,7 +93,7 @@
       if (!['home', 'topic', 'deck', 'testdone'].includes(ctx.view)) return [];
       let last = null;
       for (const dk of t.decks) for (const r of store.get('tests:' + dk.id, [])) if (r.at > Date.now() - 14 * DAY && (!last || r.at > last.at)) last = { ...r, dk };
-      if (!last || last.predicted - last.actual < 15) return [];
+      if (!last || isPast(t) || last.predicted - last.actual < 15) return [];
       return [{
         key: `over:${last.dk.id}:${last.at}`, prio: 70,
         title: `You guessed ${last.predicted}%. You scored ${last.actual}%.`,
@@ -140,7 +141,7 @@
     },
     ctx => {
       if (ctx.view !== 'nothing') return [];
-      const alt = topics.map(t => ({ t, n: topicDue(t) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0];
+      const alt = topics.filter(t => !isPast(t)).map(t => ({ t, n: topicDue(t) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0];
       return [{
         key: `nothing:${ctx.key}:${new Date().toDateString()}`, prio: 50,
         title: 'Nothing due here. Good.',
@@ -222,7 +223,7 @@
     panel.innerHTML = !t ? `
       <div class="cp-head"><span class="eyebrow">Coach</span><button class="cp-x" data-x aria-label="Close">×</button></div>
       <h3>Nothing to flag.</h3>
-      <p>${(() => { const n = decks.reduce((a, d) => a + dueCount(d), 0); return n ? `${plural(n, 'card')} due across your topics. Study what's due, mixed, and I'll speak up if you drift.` : 'Nothing due anywhere. The gap is doing the work right now.'; })()}</p>
+      <p>${(() => { const n = topics.filter(t => !isPast(t)).reduce((a, t) => a + topicDue(t), 0); return n ? `${plural(n, 'card')} due across your topics. Study what's due, and I'll speak up if you drift.` : 'Nothing due anywhere. The gap is doing the work right now.'; })()}</p>
       <div class="cp-foot"><a class="small" href="RESEARCH.md" target="_blank" rel="noopener">What I go by</a><button class="link small" data-sound>Sound ${on ? 'on' : 'off'}</button></div>`
       : `
       <div class="cp-head"><span class="eyebrow">Coach${tips.length > 1 ? ` · <span class="mono">${idx + 1}/${tips.length}</span>` : ''}</span><button class="cp-x" data-x aria-label="Close">×</button></div>

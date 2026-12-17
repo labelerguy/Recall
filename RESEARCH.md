@@ -31,15 +31,15 @@ Wikipedia is used in one place only: as a host for artwork photos on image cards
 **Related applied study:** Rawson, K. A., Dunlosky, J., & Sciartelli, S. M. (2013). The power of successive relearning: Improving performance on course exams and long-term retention. *Educational Psychology Review, 25*, 523–548. **Citation verified, finding not yet.**
 
 ## 3. Space sessions according to how far away the exam is
-**What Recall does:** set an exam date on a deck. After a card reaches criterion, its next session is scheduled at a fraction of the time left before the exam: about **30%** of the time left when the exam is a week out, shrinking to about **7.5%** when it's a year out. The last session always lands the day before the exam. With no exam date set, Recall plans for a test one month out.
+**What Recall does:** set an exam date on a deck. After a card reaches criterion, its next session is scheduled at a fraction of the time left before the exam: about **30%** of the time left when the exam is a week out, shrinking to about **7.5%** when it's a year out. The last session always lands the day before the exam. Dates count in whole days, and on exam day itself cards stay available instead of being scheduled past the exam. With no exam date set, Recall plans for a test one month out.
 
 **Study:** Cepeda, N. J., Vul, E., Rohrer, D., Wixted, J. T., & Pashler, H. (2008). Spacing effects in learning: A temporal ridgeline of optimal retention. *Psychological Science, 19*(11), 1095–1102. https://doi.org/10.1111/j.1467-9280.2008.02209.x. **Verified (abstract).**
 
 - **Result:** the best gap between study sessions grows with the time until the test. As a share of that time, it shrinks: roughly **20–40%** of a 1-week delay, down to **5–10%** of a 1-year delay.
 - **How Recall uses it:** 30% and 7.5% are the midpoints of those two reported ranges. Values in between are a straight-line interpolation on a log scale. The interpolation is Recall's own assumption; the paper reports the endpoints, not a formula.
 
-## 4. Mix cards instead of grouping them
-**What Recall does:** every session shuffles the deck, so works from different periods and artists are mixed together instead of studied in blocks.
+## 4. Mix picture cards instead of grouping them
+**What Recall does:** every session shuffles its cards. For topics with picture cards (artworks), Recall also tells you to mix decks, and the coach speaks up if you don't. For word and term decks it makes no such claim.
 
 **Study:** Kornell, N., & Bjork, R. A. (2008). Learning concepts and categories: Is spacing the "enemy of induction"? *Psychological Science, 19*(6), 585–592. **Verified (full text).**
 
@@ -47,13 +47,19 @@ Wikipedia is used in one place only: as a host for artwork photos on image cards
 - **Result:** accuracy was **.61 mixed vs .35 grouped** (Experiment 1a) and **.59 vs .36** (Experiment 1b).
 - **Also:** 78% of participants did better with mixing, but 78% rated grouping as equally or more effective. That's directly relevant to identifying artworks on an exam.
 
+**Where it stops working (added Dec 2026):**
+- Hausman, H., & Kornell, N. (2014). Mixing topics while studying does not enhance learning. *Journal of Applied Research in Memory and Cognition.* **Verified (full text, read through an automated extraction).** Four experiments with vocabulary and anatomy flashcards. Mixing two topics in a session didn't reliably beat keeping them separate. Spacing did: in Experiment 4, spaced groups recalled .36 whether mixed or not, versus .22 for massed.
+- Brunmair, M., & Richter, T. (2019). Similarity matters: A meta-analysis of interleaved learning and its moderators. *Psychological Bulletin, 145*(11), 1029-1052. https://doi.org/10.1037/bul0000209. **Verified (abstract).** Mixing helped most with paintings (g = 0.67) and had no reliable effect with expository texts. With words, grouping did better (g = -0.39).
+- **What changed:** Recall used to cite the painting result for every topic. That overclaimed, so the advice is now limited to picture decks.
+
 ## 5. Test yourself instead of rereading
 **What Recall does:** Learn and Test both make you produce the answer before you see it. Flip cards stay available but are labeled as the weakest mode.
 
 **Study:** Roediger, H. L., & Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. *Psychological Science, 17*(3), 249–255. https://doi.org/10.1111/j.1467-9280.2006.01693.x. **Verified (abstract).**
 
 - **Result:** restudying beat testing on a test 5 minutes later. Testing beat restudying substantially at **2 days** and **1 week**. Restudying also raised students' confidence without improving delayed retention.
-- **Why Cram exists anyway:** it's for the last day only, where the short-term result applies. It doesn't change your schedule.
+- **Why Cram exists anyway:** it's for the last day only. It runs every card without changing your schedule.
+- **On exam day, still answer before you look.** Rowland, C. A. (2014). The effect of testing versus restudy on retention: A meta-analytic review of the testing effect. *Psychological Bulletin, 140*(6), 1432-1463. https://doi.org/10.1037/a0037559. **Verified (full text, read through an automated extraction).** Testing beat restudying by g = 0.41 when the final test was under a day away and g = 0.69 at a day or more. The coach used to cite the 2006 study for this, but that study found restudying ahead at 5 minutes.
 
 ## 6. Predict your score before a test
 **What Recall does:** the blank-page test asks for your predicted score first, then shows it next to your real score and keeps the history.
@@ -91,14 +97,21 @@ Both are verified. Showing the gap is Recall's design choice based on those find
 - **Design:** students either tried to answer questions before reading a passage, or got extra study time instead.
 - **Result:** pretested items scored higher on the final test even though students got almost all pretest questions wrong: **75% vs 56%** (Experiment 1), and **55% vs 45%** after one week (Experiment 4). Items answered *wrong* on the pretest were still remembered better than with extra study.
 
+## 10. Don't repeat a card back to back
+**What Recall does:** a card needing more recalls comes back after other cards. If it's the only card left, Recall finishes it instead of asking again straight away.
+
+**Study:** Karpicke, J. D., & Bauernschmidt, A. (2011). Spaced retrieval: Absolute spacing enhances learning regardless of relative spacing. *Journal of Experimental Psychology: Learning, Memory, and Cognition, 37*(5), 1250-1257. https://doi.org/10.1037/a0023436. **Verified (full text, read through an automated extraction).**
+- **Design:** 96 students learned Swahili-English pairs. After the first correct recall, pairs were dropped, tested three more times in a row, or tested three more times with other trials in between.
+- **Result one week later:** one recall **25%**, three back-to-back repeats **26%**, spaced repeats **49%, 64% and 75%** as the gaps grew from 15 to 30 to 90 trials.
+
 ## The coach (black dot, top right)
 The coach adds **no new study rules**. It watches what you do and speaks up when it drifts from a rule already on this page. Every tip names its source.
 
 | It notices | It says | Rule |
 |---|---|---|
-| Your last sessions in a topic were one deck at a time while other decks have cards due | Mix the decks | #4 Kornell & Bjork 2008 |
-| One deck is well under way and another hasn't been started, exam within 3 weeks | Bring the cold deck in now | #4, #3 |
-| Exam is today | One Cram pass, answer before you look | #5 |
+| In a topic with picture cards, your last sessions were one deck at a time while other decks have cards due | Mix the decks | #4 Kornell & Bjork 2008 |
+| One deck is well under way and another hasn't been started, exam within 3 weeks | Bring the cold deck in now | #3 |
+| Exam is today | One Cram pass, answer before you look | #5 Rowland 2014 |
 | Exam is tomorrow and cards are due | This is your last spaced session | #3 Cepeda et al. 2008 |
 | The exam date has passed | Set the next date so spacing keeps working | #3 |
 | Your last test came in 15+ points under your prediction | Trust the test, learn the misses | #1, #6, #7 |
