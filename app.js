@@ -472,7 +472,7 @@ function learn(refs, flip, cram, title, back, key) {
       card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
         ${typed ? `<div class="yours">You said: ${esc(typed)}</div>` : ''}${aImg}${j.html}
         ${elabHTML(deck, i, askElab)}
-        <div class="act"><div class="row"><button class="btn again" id="no">Missed <span class="kbd">←</span></button><button class="btn good" id="yes">Got it all <span class="kbd">→</span></button>${j.multi ? '<span class="small muted keys">Press 1–9 to check parts.</span>' : ''}</div></div></div>`;
+        <div class="act"><div class="row"><button class="btn again" id="no">Missed <span class="kbd">←</span></button><button class="btn good" id="yes">Got it all <span class="kbd">enter</span></button>${j.multi ? '<span class="small muted keys">Press 1–9 to check parts, then enter.</span>' : ''}</div></div></div>`;
       wireElab(deck, i);
       const yes = $('#yes');
       const boxes = [...app.querySelectorAll('[data-part]')];
@@ -504,12 +504,12 @@ function learn(refs, flip, cram, title, back, key) {
       $('#no').onclick = miss; yes.onclick = hit;
       document.onkeydown = e => {
         if (e.target.closest && e.target.closest('textarea,input[type=text]')) return;
-        if (e.key === 'ArrowRight') { e.preventDefault(); hit(); }
+        // Enter reveals, Enter again means got it. Holding the key down doesn't count, and Undo covers a slip.
+        if (e.key === 'ArrowRight' || (e.key === 'Enter' && !e.repeat && !(e.target.closest && e.target.closest('button,a,input')))) { e.preventDefault(); hit(); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); miss(); }
         else if (/^[1-9]$/.test(e.key) && boxes[+e.key - 1]) { const b = boxes[+e.key - 1]; b.checked = !b.checked; b.dispatchEvent(new Event('change')); }
       };
       swipe(card, hit, miss, () => !yes.disabled);
-      // Focus the card, not a verdict: Enter twice used to mark a card right without judging it.
       card.tabIndex = -1; card.focus({ preventScroll: true });
     };
   };
