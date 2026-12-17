@@ -65,6 +65,23 @@ a{color:var(--blue);text-underline-offset:3px}
 .aura[data-aura=level]:not([data-lit]):not(.on){background:#8FB4BC}
 .aura[data-aura=blob]:not(.on){inset:24%;width:52%;height:52%;border-radius:58% 42% 48% 52%/46% 55% 45% 54%}
 
+/* the overlay canvas for bloom (light wells up under the content) and flood (session done) */
+#auraSky{position:fixed;inset:0;width:100vw;height:100%;pointer-events:none;z-index:4}
+#auraSky.bloom{mix-blend-mode:multiply}
+#auraSky.flood{z-index:30}
+/* no WebGL: drifting, blurred blobs in the same shapes */
+.sea{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;background:#0C9FC0}
+.sea i{position:absolute;width:75%;height:110%;border-radius:50%;filter:blur(14px);animation:drift 19s ease-in-out infinite alternate}
+.sea i:nth-child(1){left:-15%;top:-55%;background:#FEFBEA}
+.sea i:nth-child(2){left:35%;top:-15%;background:#67DFD9;animation-duration:27s;animation-direction:alternate-reverse}
+.sea i:nth-child(3){left:20%;top:55%;background:#013E95;animation-duration:23s}
+@keyframes drift{from{transform:translate(-12%,-8%) rotate(0) scale(1)}50%{transform:translate(16%,10%) rotate(40deg) scale(1.2)}to{transform:translate(4%,-12%) rotate(95deg) scale(.92)}}
+.sea.level{inset:calc(100% - var(--lv)*100%) 0 0;border-radius:0}
+.sea.track{right:calc(100% - var(--lv)*100%);border-radius:999px}
+.sea.blob{inset:22%;border-radius:58% 42% 48% 52%/46% 55% 45% 54%}
+.sea:not(.lit){background:#8FB0BA}.sea:not(.lit) i{display:none}
+.key .sea{z-index:0}
+
 /* ---------- vessels: tubes, bowls, tracks ---------- */
 .tube,.bowl,.progress{position:relative;display:block;overflow:hidden;box-shadow:var(--in1);background:#D8DDD9;isolation:isolate}
 /* glass: the well's own shadow falls over the liquid */
@@ -273,6 +290,9 @@ code{font:600 14px/1.5 var(--sans);overflow-wrap:anywhere}
 .orb b{font-size:60px;font-weight:600;line-height:1;letter-spacing:-.05em}.orb span{font-size:15px;color:var(--ink2)}
 .done h1{font-size:38px}
 .sum{display:flex;gap:24px;color:var(--ink2)}.sum b{color:var(--ink);font-size:20px;font-weight:600}
+/* the words wait for the light to pass; the button works from the first frame */
+.flooding .done>:not(.orb){animation:arrive .4s .95s both}
+@keyframes arrive{from{opacity:0}}
 .done .meta{max-width:38ch}
 .done .key{min-width:220px;margin-top:14px}
 

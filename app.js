@@ -21,6 +21,7 @@ function saveFailed() {
 // Coach hooks (coach.js) and screen helpers.
 function ev(type, extra) { const e = store.get('coach:ev', []); e.push({ at: Date.now(), type, ...extra }); store.set('coach:ev', e.slice(-300)); }
 function coachSee(c) { window.__coachCtx = c; if (window.Coach) Coach.see(c); }
+const light = (what, ...a) => { if (window.Aura) Aura[what](...a); }; // aura.js reactions
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let firstView = true;
 function setView(v) {
@@ -519,6 +520,7 @@ function learn(refs, flip, cram, title, back, key) {
       const mins = Math.max(1, Math.round(active / 60000));
       logSession({ at: Date.now(), title, cards: items.length, misses, mins, cram: !!cram, key, topic: topic && topic.id });
       const nextDueAt = cram ? null : Math.min(...items.map(r => (srs(r.deck)[r.i] || {}).due || Infinity));
+      light('flood', $('#yes'), () => app.querySelector('.orb'));
       setView('done');
       app.innerHTML = `<section class="done"><div class="orb">${lum('fill', 'data-key="orb" data-lit')}<p class="cap"><b data-count="${items.length}">${items.length}</b><span>card${items.length === 1 ? '' : 's'}</span></p></div>
         <h1>Session done</h1>
@@ -554,6 +556,7 @@ function learn(refs, flip, cram, title, back, key) {
     ans.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#show').click(); } };
     $('#show').onclick = () => {
       const typed = ans.value.trim(); const j = judgeHTML(a);
+      light('bloom', $('#show'));
       if (firstTry && !typed && ++noGuess === 3) Coach.push({
         key: `guess:${key}:${started}`, prio: 88,
         title: 'Guess first, even blind',
@@ -582,7 +585,7 @@ function learn(refs, flip, cram, title, back, key) {
         body: 'Five skipped in a row. One line on why it\'s true, or what it connects to in your life, beat careful reading in the studies. It shows up again next time you see the card.',
         src: Coach.SRC.elab }); };
       const mark = () => { undo = { r, queue: queue.slice(), got: got.get(r), progress, misses, missed: missedNow.has(r), srs: srs(deck)[i] }; };
-      const miss = () => { mark(); document.onkeydown = null; checkElab(); tick(); queue.shift(); misses++; missedNow.add(r); if (!cram) markMissed(deck, i); later(r, 3); leave(-1, next); };
+      const miss = () => { mark(); document.onkeydown = null; checkElab(); tick(); queue.shift(); misses++; missedNow.add(r); if (!cram) markMissed(deck, i); later(r, 3); light('sink'); leave(-1, next); };
       const hit = () => {
         if (yes.disabled) { nudge(yes); return; }
         mark(); document.onkeydown = null; checkElab(); tick(); queue.shift();
@@ -592,7 +595,7 @@ function learn(refs, flip, cram, title, back, key) {
         got.set(r, got.get(r) + n); progress += n;
         if (got.get(r) >= need.get(r)) { if (!cram) finishCard(deck, i); }
         else later(r, 5);
-        leave(1, next);
+        light('swell'); leave(1, next);
       };
       $('#no').onclick = miss; yes.onclick = hit;
       document.onkeydown = e => {
@@ -676,15 +679,15 @@ function testView(deck, flip) {
       $('#quit').onclick = () => { wrong.forEach(i => markMissed(deck, i)); deckView(deck); };
       $('#ans').focus();
       $('#show').onclick = () => {
-        const typed = $('#ans').value.trim(); const j = judgeHTML(a);
+        const typed = $('#ans').value.trim(); const j = judgeHTML(a); light('bloom', $('#show'));
         const card = app.querySelector('.card'); card.classList.remove('deal'); card.classList.add('revealed');
         card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
           <div class="yours">You wrote: ${esc(typed || '(nothing)')}</div>${aImg}${j.html}
           <div class="act grade"><button class="btn again" id="no">Wrong</button>${keyBtn('yes', 'Right', '', 'good')}</div></div>`;
         const yes = $('#yes');
         if (j.multi) { const boxes = [...app.querySelectorAll('[data-part]')]; const sync = () => { yes.disabled = !boxes.every(b => b.checked); }; boxes.forEach(b => b.onchange = sync); sync(); }
-        yes.onclick = () => { right++; k++; step(); };
-        $('#no').onclick = () => { wrong.push(i); k++; step(); };
+        yes.onclick = () => { right++; k++; light('swell'); step(); };
+        $('#no').onclick = () => { wrong.push(i); k++; light('sink'); step(); };
       };
     };
     step();
