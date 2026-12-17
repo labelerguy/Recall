@@ -22,6 +22,15 @@ function saveFailed() {
 function ev(type, extra) { const e = store.get('coach:ev', []); e.push({ at: Date.now(), type, ...extra }); store.set('coach:ev', e.slice(-300)); }
 function coachSee(c) { window.__coachCtx = c; if (window.Coach) Coach.see(c); }
 const light = (what, ...a) => { if (window.Aura) Aura[what](...a); }; // aura.js reactions
+// Touch screens: the keyboard only comes up by itself if you typed on the last card. Answering out loud keeps the card in view.
+const touch = matchMedia('(hover: none) and (pointer: coarse)');
+let typedLast = false;
+const focusAnswer = el => { if (!touch.matches || typedLast) el.focus({ preventScroll: true }); };
+// While the phone keyboard is open, study screens shrink to the space above it.
+if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+  const kb = touch.matches && innerHeight - visualViewport.height > 140;
+  document.documentElement.classList.toggle('kb', kb); document.documentElement.style.setProperty('--vvh', visualViewport.height + 'px');
+});
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let firstView = true;
 function setView(v) {
@@ -224,9 +233,11 @@ async function mediaList(c) {
 async function hydrate(fig) {
   const deck = decks.find(d => d.id === fig.dataset.deck); if (!deck) return;
   const i = +fig.dataset.i, c = deck.cards[i], img = fig.querySelector('img');
-  if (c.image && !(c.wiki || c.commons)) { img.src = c.image; return; }
+  const none = () => { img.remove(); fig.querySelector('[data-next]')?.remove(); fig.insertAdjacentHTML('afterbegin', '<p class="hint">No picture found. Use Search images.</p>'); };
+  img.onclick = () => fig.classList.toggle('zoom'); // after the answer shows the picture shrinks; a tap brings it back
+  if (c.image && !(c.wiki || c.commons)) { img.onerror = none; img.src = c.image; return; }
   const list = c.image ? [c.image, ...(await mediaList(c)).filter(u => u !== c.image)] : await mediaList(c);
-  if (!list.length) { img.remove(); fig.querySelector('[data-next]')?.remove(); fig.insertAdjacentHTML('afterbegin', '<p class="hint">No picture found. Use Search images.</p>'); return; }
+  if (!list.length) return none();
   const pick = store.get('pick:' + deck.id + ':' + cid(deck, i), 0) % list.length;
   img.src = list[pick];
   img.onerror = () => { const n = (pick + 1) % list.length; if (n !== pick && !img.dataset.tried) { img.dataset.tried = 1; store.set('pick:' + deck.id + ':' + cid(deck, i), n); img.src = list[n]; } };
@@ -327,6 +338,7 @@ function home() {
   let last = null;
   for (const d of decks) for (const r of store.get('tests:' + d.id, [])) if (!last || r.at > last.at) last = { ...r, deck: d };
   const now = studyNow(live), d = new Date();
+  const back = now ? 0 : live.flatMap(x => x.t.decks.flatMap(k => Object.values(srs(k)).map(c => c.due))).filter(v => v >= dayStart(1)).sort((a, b) => a - b)[0];
   const when = x => x.left === null ? '' : countdown(x.left);
   app.innerHTML = `
     <div class="dash">
@@ -336,7 +348,7 @@ function home() {
           <div class="slot">
             <p class="lbl">${now ? 'Study now' : topics.length ? 'All clear' : 'Start here'}</p>
             <h1>${now ? ttl(now.x.t.title) : topics.length ? 'Nothing due today' : 'Nothing here yet'}</h1>
-            <p class="meta">${now ? [now.deck ? esc(now.deck.title) : '', when(now.x)].filter(Boolean).join(' · ') || `${now.x.total} cards` : topics.length ? 'Every card is scheduled for later. The gap is what makes it stick.' : 'Tell Claude "I want to learn ___" and it builds the topic, or import a Quizlet set.'}</p>
+            <p class="meta">${now ? [now.deck ? esc(now.deck.title) : '', when(now.x)].filter(Boolean).join(' · ') || `${now.x.total} cards` : topics.length ? `Every card is scheduled for later. The gap is what makes it stick.${back ? ` Next up ${new Date(back).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}.` : ''}` : 'Tell Claude "I want to learn ___" and it builds the topic, or import a Quizlet set.'}</p>
             ${now ? keyBtn('now', `<span>${now.verb}</span><span class="n">${now.n} ${now.what}</span>`, `aria-label="${now.verb}: ${esc(now.x.t.title)}, ${now.n} ${now.what}"`) : topics.length ? '' : keyBtn('imp0', 'Import a set')}
           </div>
         </div>
@@ -349,7 +361,7 @@ function home() {
             <p class="fig"><span data-count="${x.learned}">${x.learned}</span><small>/${x.total}</small></p><p class="lbl">learned</p>
             ${vessel('tube', 't:' + x.t.id, x.learned, x.total, now && now.x === x)}
             <h3>${ttl(x.t.title)}</h3>
-            <p class="meta">${[p ? `${p.s.queue.length} left, paused` : `${x.due} due`, when(x)].filter(Boolean).join('<br>')}</p>
+            <p class="meta">${[`${x.due} due${p ? ', paused' : ''}`, when(x)].filter(Boolean).join('<br>')}</p>
           </div>`; }).join('')}</div>` : ''}
         ${past.length ? `<h2 class="section">Finished</h2><div class="pasts">${past.map(x => `
           <div class="topic past" data-n="${topics.indexOf(x.t)}" data-vt="t:${esc(x.t.id)}" tabindex="0" role="button">
@@ -357,7 +369,7 @@ function home() {
             <div><h3>${ttl(x.t.title)}</h3><p class="meta">${x.learned}/${x.total} learned · exam passed</p></div>${ico('go')}
           </div>`).join('')}</div>` : ''}
         ${topics.length ? gaugesHTML(dueAll, totalAll, last) : ''}
-        <div class="tools"><button class="btn" id="imp">${ico('plus')}Import a set</button><button class="btn" id="exp">${ico('save')}<span>Back up<i> progress</i></span></button><button class="btn" id="restore">${ico('load')}<span>Restore<i> a backup</i></span></button></div>
+        <div class="tools"><button class="btn" id="imp"${topics.length ? '' : ' hidden'}>${ico('plus')}Import a set</button><button class="btn" id="exp">${ico('save')}<span>Back up<i> progress</i></span></button><button class="btn" id="restore">${ico('load')}<span>Restore<i> a backup</i></span></button></div>
         <p class="foot"><a href="RESEARCH.md" target="_blank" rel="noopener">Why Recall works this way</a></p>
       </div>
     </div>`;
@@ -381,7 +393,7 @@ function topicView(t) {
     <div class="page">
     <section class="sheet" data-vt="t:${esc(t.id)}">
       <div class="sheet-top">${backBtn('all topics')}<span class="lbl">${esc(t.kind)}</span></div>
-      <div class="lead"><div><h1>${ttl(t.title)}</h1>
+      <div class="lead"><div><h1${t.title.length > 34 ? ' class="long"' : ''}>${ttl(t.title)}</h1>
         <p class="fig big"><span data-count="${st.learned}">${st.learned}</span><small>/${st.total} learned</small></p>
         <p class="meta">${st.due} due today${st.left !== null ? `<br>${countdown(st.left)}` : ''}</p></div>
         ${vessel('tube tall', 't:' + t.id, st.learned, st.total, true)}</div>
@@ -422,7 +434,7 @@ function deckView(deck) {
     <div class="page">
     <section class="sheet" data-vt="d:${esc(deck.id)}">
       <div class="sheet-top">${backBtn(deck.topic.title)}<span class="lbl">${esc(deck.topic.title)}</span></div>
-      <div class="lead"><div><h1>${esc(deck.title)}</h1>
+      <div class="lead"><div><h1${deck.title.length > 34 ? ' class="long"' : ''}>${esc(deck.title)}</h1>
         <p class="fig big"><span data-count="${l}">${l}</span><small>/${n} learned</small></p><p class="meta">${due} due today</p></div>
         ${vessel('bowl big', 'd:' + deck.id, l, n, true)}</div>
       <div class="acts">${main}</div>
@@ -521,7 +533,7 @@ function learn(refs, flip, cram, title, back, key) {
       logSession({ at: Date.now(), title, cards: items.length, misses, mins, cram: !!cram, key, topic: topic && topic.id });
       const nextDueAt = cram ? null : Math.min(...items.map(r => (srs(r.deck)[r.i] || {}).due || Infinity));
       light('flood', $('#yes'), () => app.querySelector('.orb'));
-      setView('done');
+      setView('done'); crumb(title);
       app.innerHTML = `<section class="done"><div class="orb">${lum('fill', 'data-key="orb" data-lit')}<p class="cap"><b data-count="${items.length}">${items.length}</b><span>card${items.length === 1 ? '' : 's'}</span></p></div>
         <h1>Session done</h1>
         <p class="sum"><span><b>${misses}</b> miss${misses === 1 ? '' : 'es'}</span><span><b>${mins}</b> min</span></p>
@@ -552,10 +564,10 @@ function learn(refs, flip, cram, title, back, key) {
       if (!cram) { const sv = srs(u.r.deck); if (u.srs) sv[u.r.i] = u.srs; else delete sv[u.r.i]; saveSrs(u.r.deck, sv); }
       next();
     };
-    const ans = $('#ans'); ans.focus({ preventScroll: true });
+    const ans = $('#ans'); focusAnswer(ans);
     ans.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#show').click(); } };
     $('#show').onclick = () => {
-      const typed = ans.value.trim(); const j = judgeHTML(a);
+      const typed = ans.value.trim(); const j = judgeHTML(a); typedLast = !!typed;
       light('bloom', $('#show'));
       if (firstTry && !typed && ++noGuess === 3) Coach.push({
         key: `guess:${key}:${started}`, prio: 88,
@@ -677,9 +689,9 @@ function testView(deck, flip) {
           <div class="act">${keyBtn('show', 'Check')}</div></div></div>
         <div class="under"><button class="btn ghost" id="quit">Quit test</button><span class="hint">Quitting keeps your misses but saves no score.</span></div>`;
       $('#quit').onclick = () => { wrong.forEach(i => markMissed(deck, i)); deckView(deck); };
-      $('#ans').focus();
+      focusAnswer($('#ans'));
       $('#show').onclick = () => {
-        const typed = $('#ans').value.trim(); const j = judgeHTML(a); light('bloom', $('#show'));
+        const typed = $('#ans').value.trim(); const j = judgeHTML(a); typedLast = !!typed; light('bloom', $('#show'));
         const card = app.querySelector('.card'); card.classList.remove('deal'); card.classList.add('revealed');
         card.innerHTML = `${img}<div class="cbody"><div class="face" role="heading" aria-level="1">${esc(q)}</div>
           <div class="yours">You wrote: ${esc(typed || '(nothing)')}</div>${aImg}${j.html}
@@ -716,7 +728,7 @@ function flipCards(deck, flip) {
       <div class="flipbar">
         <div class="goo"><svg viewBox="0 0 148 68" aria-hidden="true"><path d="${GOO}"/></svg><button id="p" aria-label="Previous card">${ico('back')}</button><button id="n" aria-label="Next card">${ico('go')}</button></div>
         ${keyBtn('f', 'Flip <span class="kbd">space</span>')}</div>
-      <div class="under"><button class="btn ghost" id="back">Done</button><p class="hint">Flipping is closer to rereading than to recall. Restudying won at 5 minutes and lost at 2 days and 1 week (Roediger & Karpicke 2006). Use Learn or Test before an exam.</p></div>`;
+      <div class="under"><button class="btn ghost" id="back">Done</button><p class="hint">Flipping is closer to rereading than to recall, which won at 2 days and 1 week (Roediger & Karpicke 2006). Use Learn or Test before an exam.</p></div>`;
     turn();
     $('#f').onclick = () => { shown = !shown; turn(); };
     $('#c').onclick = e => { if (!e.target.closest('a,button') && !String(getSelection())) $('#f').click(); };
